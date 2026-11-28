@@ -284,7 +284,7 @@
                 <a href="viber://chat?number=%2B{{ $wa }}">💜 Viber</a>
             @endif
             @if ($agency->email)<a href="mailto:{{ $agency->email }}?subject={{ rawurlencode($b->reference) }}">✉️ {{ $agency->email }}</a>@endif
-            @if ($agency->address)<p class="muted" style="margin:6px 0 0">{{ $agency->address }}@if($agency->city), {{ $agency->city }}@endif</p>@endif
+            @if ($agency->address)<p class="muted" style="margin:6px 0 0">{{ $agency->fullAddress() }}</p>@endif
         </div></section>
 
         @if ($canCancel)

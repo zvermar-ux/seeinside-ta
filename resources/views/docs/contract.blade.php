@@ -23,7 +23,7 @@
             <div class="c" style="line-height:1">{!! \App\Support\QrCode::svg(\App\Http\Controllers\PortalController::url($b), 74) !!}<div style="font-size:8.5px;color:#555">{{ __('My booking') }}</div></div></div>
     </div>
     <div class="c">@if($logoUrl)<img src="{{ $logoUrl }}" alt="">@else<b style="font-size:20px">{{ $agency->name }}</b>@endif</div>
-    <div class="addr">{{ $agency->name }}<br>{{ $agency->address }}<br>{{ $agency->city }}@if($agency->phone)<br>{{ __('tel.') }} {{ $agency->phone }}@endif @if($agency->email)<br>{{ $agency->email }}@endif @if($agency->website)<br>{{ $agency->website }}@endif</div>
+    <div class="addr">{{ $agency->name }}<br>{{ $agency->address }}<br>{{ $agency->city }}, {{ $agency->countryName() }}@if($agency->phone)<br>{{ __('tel.') }} {{ $agency->phone }}@endif @if($agency->email)<br>{{ $agency->email }}@endif @if($agency->website)<br>{{ $agency->website }}@endif</div>
 </div>
 
 <h3>{{ __('Passengers') }}</h3>

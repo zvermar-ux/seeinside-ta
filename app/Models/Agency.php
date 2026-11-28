@@ -103,6 +103,23 @@ class Agency extends Model
     }
 
     /** Document & finance settings with defaults (contract, invoices, cash register, exchange rate) */
+    /** Country of the agency in words, for addresses on documents ("Македонија") */
+    public function countryName(): string
+    {
+        $code = strtoupper((string) ($this->country ?: 'MK'));
+        if ($code === 'MK') {
+            return 'Македонија';
+        }
+
+        return class_exists(\Locale::class) ? (\Locale::getDisplayRegion('-'.$code, 'mk') ?: $code) : $code;
+    }
+
+    /** "Street 1, City, Country" */
+    public function fullAddress(): string
+    {
+        return implode(', ', array_filter([$this->address, $this->city, $this->countryName()]));
+    }
+
     public function doc(string $key, mixed $default = null): mixed
     {
         $defaults = [

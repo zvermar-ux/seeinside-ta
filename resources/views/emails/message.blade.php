@@ -28,7 +28,7 @@
       </div>
     @endif
     <div style="padding:14px 24px;font-size:12px;color:#777;border-top:1px solid #eee">
-      <b>{{ $agency->name }}</b>@if($agency->address) · {{ $agency->address }}@endif @if($agency->city) {{ $agency->city }}@endif<br>
+      <b>{{ $agency->name }}</b>@if($agency->address || $agency->city) · {{ $agency->fullAddress() }}@endif<br>
       @if($agency->phone){{ $agency->phone }}@endif @if($agency->email) · {{ $agency->email }}@endif
     </div>
   </div>

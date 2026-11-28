@@ -4,7 +4,7 @@
 @foreach ([__('Original'), __('Copy')] as $copy)
 <div style="border:1.5px solid #111;padding:10px 12px;margin-bottom:18px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
-        <div><b>{{ $agency->name }}</b><br><span class="small">{{ $agency->address }}, {{ $agency->city }}@if($agency->tax_number) · {{ __('Tax no.') }} {{ $agency->tax_number }}@endif</span></div>
+        <div><b>{{ $agency->name }}</b><br><span class="small">{{ $agency->fullAddress() }}@if($agency->tax_number) · {{ __('Tax no.') }} {{ $agency->tax_number }}@endif</span></div>
         <div class="r"><div style="font-size:18px;font-weight:700">{{ $e->direction === 'in' ? __('CASH RECEIPT') : __('CASH PAYOUT') }} {{ __('no.') }} {{ $e->number() }}</div><span class="small muted">{{ $copy }} · {{ $agency->doc('registers.'.$e->register) ?? $e->register }}</span></div>
     </div>
     <table class="grid" style="margin-top:8px">
