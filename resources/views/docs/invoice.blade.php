@@ -5,13 +5,13 @@
 @section('content')
 @include('docs._header')
 <div class="two" style="margin-top:6px">
-    <div class="box" style="padding:8px 10px">
+    <div class="box" style="padding:8px 10px;word-break:normal;overflow-wrap:anywhere">
         <div class="muted small">{{ __('Buyer') }}</div>
         <div class="b" style="font-size:14px">{{ $inv->client_name }}</div>
         <div>{{ $inv->client_address }}</div>
         @if($inv->client_tax_number)<div>{{ __('Tax no.') }} {{ $inv->client_tax_number }}</div>@endif
     </div>
-    <div style="text-align:right">
+    <div class="meta" style="text-align:right">
         <div style="font-size:22px;font-weight:700">{{ $inv->type === 'proforma' ? __('PROFORMA INVOICE (OFFER)') : __('INVOICE') }}</div>
         <table class="tot" style="margin-left:auto;width:auto">
             <tr><td class="muted">{{ __('Number') }}:</td><td class="r b" style="font-size:15px">{{ $inv->number }}</td></tr>
@@ -27,7 +27,7 @@
         <tr><td class="c">{{ $i + 1 }}</td><td style="white-space:pre-line">{{ $l['description'] ?? '' }}</td><td class="r">{{ rtrim(rtrim(number_format((float) ($l['qty'] ?? 1), 2, ',', ''), '0'), ',') }}</td><td class="r">{{ $n($l['price'] ?? 0) }}</td><td class="r">{{ (float) ($l['vat'] ?? 0) }}</td><td class="r">{{ $n($l['total'] ?? 0) }}</td></tr>
     @endforeach
 </table>
-<table class="tot" style="width:300px;margin:8px 0 0 auto">
+<table class="tot sum" style="width:300px;margin:8px 0 0 auto">
     <tr><td>{{ __('Base') }}:</td><td class="r">{{ $n($inv->subtotal) }}</td></tr>
     @if((float) $inv->discount)<tr><td>{{ __('Discount') }}:</td><td class="r">−{{ $n($inv->discount) }}</td></tr>@endif
     <tr><td>{{ __('VAT') }}:</td><td class="r">{{ $n($inv->vat_amount) }}</td></tr>

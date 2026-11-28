@@ -38,6 +38,20 @@
     .tot td { padding: 3px 6px; } .tot .big td { font-size: 14px; font-weight: 700; border-top: 1.5px solid #111; }
     .foot { margin-top: 14px; font-size: 10.5px; color: #444; text-align: center; }
     .break { page-break-before: always; }
+    /* phone / narrow e-mail window: one column, nothing squeezed */
+    @media screen and (max-width: 820px) {
+        body { background: #fff; font-size: 13px; }
+        .page { width: auto; min-height: 0; margin: 0; padding: 14px; box-shadow: none; }
+        .head, .two, .sign { display: block !important; }
+        .head > *, .two > *, .sign > * { width: 100% !important; margin-bottom: 12px; }
+        .head .addr, .two .meta { text-align: left !important; }
+        .two .meta table { margin-left: 0 !important; }
+        .head img { max-width: 180px; }
+        .grid { font-size: 11px; } .grid td { padding: 3px 4px; width: auto !important; }
+        .tot.sum { width: 100% !important; }
+        .stamp { display: block; margin: 0 auto 12px; }
+        .bar { flex-wrap: wrap; }
+    }
     @media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; width: auto; min-height: 0; padding: 0; box-shadow: none; } }
 </style>
 </head>
