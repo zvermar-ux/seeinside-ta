@@ -102,7 +102,6 @@ class Agency extends Model
         return data_get((array) $this->messaging, $key, $default);
     }
 
-    /** Document & finance settings with defaults (contract, invoices, cash register, exchange rate) */
     /** Country of the agency in words, for addresses on documents ("Македонија") */
     public function countryName(): string
     {
@@ -120,6 +119,7 @@ class Agency extends Model
         return implode(', ', array_filter([$this->address, $this->city, $this->countryName()]));
     }
 
+    /** Document & finance settings with defaults (contract, invoices, cash register, exchange rate) */
     public function doc(string $key, mixed $default = null): mixed
     {
         $defaults = [
