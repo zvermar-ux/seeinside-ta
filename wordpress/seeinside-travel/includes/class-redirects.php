@@ -60,7 +60,11 @@ class STA_Redirects
         if (! $parts) {
             return null;
         }
-        $types = self::PREFIXES[$parts[0]] ?? [];
+        $prefixes = self::PREFIXES;
+        foreach (array_keys(STA_Schema::post_types()) as $pt) {       // the new site's own addresses (/smestuvanje/…, /aranzmani/…) of removed items
+            $prefixes[STA_Post_Types::slug($pt)] ??= [$pt];
+        }
+        $types = $prefixes[$parts[0]] ?? [];
         $slug = end($parts);
         if (count($parts) > 1 && preg_match('~^(page|\d+)$~', $slug)) {   // /something/page/2/
             $slug = $parts[count($parts) - 2] ?? $slug;
