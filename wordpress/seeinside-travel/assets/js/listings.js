@@ -198,7 +198,10 @@
     $$('.sta-l').forEach(function (l) {
       var child = l, a = l.parentElement;
       for (var i = 0; i < 10 && a && a !== document.body && a !== document.documentElement; i++) {
-        var s = getComputedStyle(a), cb = child.getBoundingClientRect().bottom, ab = a.getBoundingClientRect().bottom;
+        var s = getComputedStyle(a);
+        // Elementor container "column + wrap": the height of the list is measured at a wider width (2 columns) → set "no wrap"
+        if (s.display.indexOf('flex') > -1 && s.flexDirection.indexOf('column') === 0 && s.flexWrap !== 'nowrap') a.style.setProperty('flex-wrap', 'nowrap', 'important');
+        var cb = child.getBoundingClientRect().bottom, ab = a.getBoundingClientRect().bottom;
         if (cb - ab > 30 && s.overflowY === 'visible') {
           a.style.setProperty('height', 'auto', 'important');
           a.style.setProperty('max-height', 'none', 'important');
