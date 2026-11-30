@@ -76,6 +76,9 @@ class STA_Redirects
         if ($hit) {
             return $hit;
         }
+        if ($types && ($dest = self::destination($slug))) {   // removed villa "vila-spiros-agios-nikitas-lefkada" → the Lefkada destination
+            return $dest;
+        }
         if ($types) {                                          // old tour / hotel that no longer exists → the list of tours / apartments
             return get_post_type_archive_link($types[0]) ?: null;
         }
@@ -119,6 +122,31 @@ class STA_Redirects
         }
 
         return $bestScore >= 0.6 ? $best : null;
+    }
+
+    /** Destination / place whose whole name is in the link (longest name wins: "agios nikitas" before "lefkada") */
+    private static function destination(string $slug): ?string
+    {
+        $words = self::tokens($slug);
+        $generic = ['ostrov', 'grad', 'oblast', 'regija', 'island', 'town', 'city'];
+        $best = null;
+        $bestLen = 0;
+        foreach (self::index() as $c) {
+            if (! in_array($c['t'], ['sta_destination', 'sta_place'], true)) {
+                continue;
+            }
+            $name = array_values(array_diff(self::tokens(str_replace('-', ' ', $c['s'])), $generic));
+            if (! $name || array_diff($name, $words)) {
+                continue;
+            }
+            $len = array_sum(array_map('strlen', $name));
+            if ($len > $bestLen) {
+                $bestLen = $len;
+                $best = $c['u'];
+            }
+        }
+
+        return $best;
     }
 
     /** Everything a link can lead to: synced content, pages, destinations (cached) */
