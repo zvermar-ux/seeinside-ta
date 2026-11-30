@@ -193,6 +193,29 @@
       else grid(root);
     });
   }
+  /* ---------- a theme / builder box around the list that keeps a fixed / zero height (mobile): let it grow ---------- */
+  function unsqueeze() {
+    $$('.sta-l').forEach(function (l) {
+      var child = l, a = l.parentElement;
+      for (var i = 0; i < 10 && a && a !== document.body && a !== document.documentElement; i++) {
+        var s = getComputedStyle(a), cb = child.getBoundingClientRect().bottom, ab = a.getBoundingClientRect().bottom;
+        if (cb - ab > 30 && s.overflowY === 'visible') {
+          a.style.setProperty('height', 'auto', 'important');
+          a.style.setProperty('max-height', 'none', 'important');
+          if (child.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom > 30) a.style.setProperty('display', s.display === 'block' ? 'flow-root' : s.display, 'important');
+          if (child.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom > 30 && getComputedStyle(child).position === 'absolute') child.style.setProperty('position', 'relative', 'important');
+        }
+        child = a; a = a.parentElement;
+      }
+    });
+  }
+  var uq;
+  function unsqueezeSoon() { clearTimeout(uq); uq = setTimeout(unsqueeze, 120); }
+  window.addEventListener('load', unsqueeze);
+  window.addEventListener('resize', unsqueezeSoon);
+  document.addEventListener('DOMContentLoaded', unsqueezeSoon);
+  setTimeout(unsqueeze, 1500);
+
   window.STAListings = { init: init };
   if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', function () { init(); });
   window.addEventListener('elementor/frontend/init', function () { if (window.elementorFrontend && elementorFrontend.hooks) elementorFrontend.hooks.addAction('frontend/element_ready/sta-listing.default', function ($el) { init($el[0] || $el); }); });
