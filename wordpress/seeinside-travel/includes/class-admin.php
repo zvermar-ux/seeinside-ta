@@ -10,6 +10,7 @@ class STA_Admin
         add_action('admin_menu', [self::class, 'menu']);
         add_action('admin_post_sta_save', [self::class, 'save']);
         add_action('admin_post_sta_action', [self::class, 'action']);
+        add_action('admin_post_sta_404_clear', [STA_Redirects::class, 'clear']);
         add_action('wp_ajax_sta_import', [self::class, 'ajax_import']);
         add_action('wp_ajax_sta_changes', [self::class, 'ajax_changes']);
         add_action('admin_enqueue_scripts', [self::class, 'assets']);
@@ -57,6 +58,7 @@ class STA_Admin
             'display' => __('Display & templates', 'seeinside-travel'),
             'header' => __('Header', 'seeinside-travel'),
             'photos' => __('Photo stories', 'seeinside-travel'),
+            'redirects' => __('Old links', 'seeinside-travel'),
             'help' => __('Shortcodes & help', 'seeinside-travel'),
         ];
     }
@@ -376,6 +378,11 @@ class STA_Admin
         echo ' <button type="submit" name="sta_ps_reset" value="1" class="button" onclick="return confirm(\''.esc_js(__('Bring back the default texts and design?', 'seeinside-travel')).'\')">'.esc_html__('Default design', 'seeinside-travel').'</button></form>';
     }
 
+    protected static function tab_redirects(array $s): void
+    {
+        STA_Redirects::admin_tab();
+    }
+
     protected static function tab_help(array $s): void
     {
         $sections = implode(', ', array_map(fn ($k) => '<code>'.$k.'</code>', array_keys(STA_Render::SECTIONS)));
@@ -448,6 +455,9 @@ class STA_Admin
                     $s[$k] = $v;
                 }
             }
+        } elseif ($tab === 'redirects') {
+            STA_Redirects::save($_POST);
+            self::back($tab, __('Saved.', 'seeinside-travel'));
         } elseif ($tab === 'header') {
             STA_Header::save($_POST);
             self::back($tab, __('Saved.', 'seeinside-travel'));
