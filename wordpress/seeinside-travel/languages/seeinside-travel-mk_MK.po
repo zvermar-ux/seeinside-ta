@@ -4579,3 +4579,18 @@ msgstr "Најава во вашиот профил – %s"
 
 msgid "follow this and every next booking, documents, offers and the wish list in one place. We send you the login link and the password by e-mail."
 msgstr "ќе ви испратиме линк за најава и лозинка на е-пошта, за да ги следите оваа и секоја следна резервација, документите и понудите на едно место."
+
+msgid "Photo of the page header"
+msgstr "Фотографија во заглавието на страницата"
+
+msgid "Choose photo"
+msgstr "Избери фотографија"
+
+msgid "Shown on top of the page of this destination / place / group / type. It comes before the photo from SeeInside. Leave it empty to use the photo from SeeInside or a photo of the offers on the page."
+msgstr "Се прикажува горе на страницата на оваа дестинација / место / група / тип. Има предност пред фотографијата од SeeInside. Оставете празно за да се користи фотографијата од SeeInside или фотографија од понудите на страницата."
+
+msgid "A photo of the offers in the list (main or gallery, another one every day)"
+msgstr "Фотографија од понудите во листата (главна или од галерија, секој ден друга)"
+
+msgid "Order of the photo: the one chosen in WordPress for the destination / place / group / type (Travel → … → edit → \"Photo of the page header\"), then the one from SeeInside, then this one. When there is none, a photo of the offers in the list is used."
+msgstr "Редослед на фотографијата: прво таа избрана во WordPress за дестинацијата / местото / групата / типот (Travel → … → уреди → „Фотографија во заглавието на страницата“), потоа таа од SeeInside, потоа оваа. Ако нема ниедна, се зема фотографија од понудите во листата."

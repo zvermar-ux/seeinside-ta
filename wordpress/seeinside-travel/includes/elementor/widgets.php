@@ -489,7 +489,9 @@ class STA_Widget_Term_Header extends STA_Simple_Widget
         $this->add_control('bg_mode', ['label' => __('Use this photo', 'seeinside-travel'), 'type' => Controls_Manager::SELECT, 'default' => 'fallback', 'options' => [
             'fallback' => __('Only when the page has no photo in the app', 'seeinside-travel'),
             'always' => __('Always (instead of the photo from the app)', 'seeinside-travel'),
+            'items' => __('A photo of the offers in the list (main or gallery, another one every day)', 'seeinside-travel'),
         ]]);
+        $this->add_control('bg_note', ['type' => Controls_Manager::RAW_HTML, 'raw' => '<small style="line-height:1.4;display:block;color:#64748b">'.esc_html__('Order of the photo: the one chosen in WordPress for the destination / place / group / type (Travel → … → edit → "Photo of the page header"), then the one from SeeInside, then this one. When there is none, a photo of the offers in the list is used.', 'seeinside-travel').'</small>']);
     }
     protected function html(array $s): string { return STA_Term_Page::header(['page_type' => $s['page_type'] ?? '', 'title' => $s['page_title'] ?? '', 'label' => $s['page_label'] ?? '', 'preview_tax' => $s['preview_tax'] ?? '', 'height' => $s['height'] ?? 340, 'image' => $s['bg_image']['url'] ?? '', 'image_mode' => $s['bg_mode'] ?? 'fallback', 'kind' => ($s['show_kind'] ?? 'yes') === 'yes' ? '1' : '', 'crumbs' => ($s['show_crumbs'] ?? 'yes') === 'yes' ? '1' : '', 'count' => ($s['show_count'] ?? 'yes') === 'yes' ? '1' : '', 'desc' => ($s['show_desc'] ?? 'yes') === 'yes' ? '1' : '']); }
 

@@ -15,6 +15,82 @@ class STA_Term_Page
             add_shortcode('sta_term_header', [self::class, 'header']);
             add_shortcode('sta_term_offers', [self::class, 'offers']);
         });
+        // a photo of the destination / place / group / type chosen in WordPress (Travel → Destinations → edit)
+        foreach (['sta_destination', 'sta_place', 'sta_country', 'sta_group', 'sta_tour_type', 'sta_hotel_type', 'sta_event_category', 'sta_offer_type'] as $tax) {
+            add_action($tax.'_edit_form_fields', [self::class, 'image_field'], 10, 2);
+            add_action('edited_'.$tax, [self::class, 'save_image_field']);
+        }
+        // the photos of the offers are collected again when an offer changes
+        $bump = function ($id = 0) {
+            if (! $id || in_array(get_post_type($id), STA_Schema::TYPES, true)) {
+                delete_transient('sta_term_imgs_v'.get_option('sta_term_imgs_v', 1));
+            }
+        };
+        add_action('save_post', $bump);
+        add_action('deleted_post', $bump);
+        add_action('set_object_terms', $bump);
+    }
+
+    public static function image_field(WP_Term $t): void
+    {
+        wp_enqueue_media();
+        $v = (string) get_term_meta($t->term_id, 'sta_wp_image', true);
+        echo '<tr class="form-field"><th scope="row"><label for="sta_wp_image">'.esc_html__('Photo of the page header', 'seeinside-travel').'</label></th><td>'
+            .'<div style="display:flex;gap:8px;align-items:center"><input type="url" id="sta_wp_image" name="sta_wp_image" value="'.esc_attr($v).'" class="regular-text" placeholder="https://…">'
+            .'<button type="button" class="button" onclick="var i=document.getElementById(\'sta_wp_image\'),f=wp.media({title:this.textContent,multiple:false,library:{type:\'image\'}});f.on(\'select\',function(){var a=f.state().get(\'selection\').first().toJSON();i.value=a.url;document.getElementById(\'sta_wp_image_p\').src=a.url;document.getElementById(\'sta_wp_image_p\').hidden=false;});f.open();">'.esc_html__('Choose photo', 'seeinside-travel').'</button></div>'
+            .'<img id="sta_wp_image_p" src="'.esc_url($v).'" alt="" style="max-width:320px;margin-top:8px;border-radius:8px"'.($v ? '' : ' hidden').'>'
+            .'<p class="description">'.esc_html__('Shown on top of the page of this destination / place / group / type. It comes before the photo from SeeInside. Leave it empty to use the photo from SeeInside or a photo of the offers on the page.', 'seeinside-travel').'</p></td></tr>';
+    }
+
+    public static function save_image_field(int $termId): void
+    {
+        if (isset($_POST['sta_wp_image']) && current_user_can('manage_categories')) {   // phpcs:ignore
+            $v = esc_url_raw(wp_unslash($_POST['sta_wp_image']));   // phpcs:ignore
+            $v ? update_term_meta($termId, 'sta_wp_image', $v) : delete_term_meta($termId, 'sta_wp_image');
+        }
+    }
+
+    /**
+     * Photos of the offers listed on a page (the cover and the gallery of every tour / apartment / visa / event),
+     * so a summer page gets summer photos and a winter page winter ones. Cached; null term = all offers of a kind.
+     */
+    public static function offer_images(?WP_Term $t, string $type = ''): array
+    {
+        $key = 'sta_term_imgs_v'.get_option('sta_term_imgs_v', 1);   // one cache for all pages
+        $all = get_transient($key);
+        $all = is_array($all) ? $all : [];
+        $k = $t ? $t->taxonomy.':'.$t->term_id : 'type:'.$type;
+        if (isset($all[$k])) {
+            return $all[$k];
+        }
+        $args = ['post_status' => 'publish', 'numberposts' => 40, 'fields' => 'ids', 'orderby' => 'date', 'order' => 'DESC', 'suppress_filters' => true];
+        if ($t) {
+            $args['post_type'] = array_values(STA_Schema::TYPES);
+            $args['tax_query'] = [['taxonomy' => $t->taxonomy, 'terms' => [$t->term_id], 'include_children' => true]];
+        } else {
+            $args['post_type'] = STA_Schema::TYPES[$type] ?? array_values(STA_Schema::TYPES);
+        }
+        $urls = [];
+        foreach (get_posts($args) as $id) {
+            $d = sta_data($id);
+            $own = array_filter(array_merge([(string) get_the_post_thumbnail_url($id, 'full'), (string) ($d['cover_image'] ?? '')], array_map(fn ($g) => is_array($g) ? (string) ($g['url'] ?? '') : (string) $g, (array) ($d['images'] ?? []))));
+            foreach (array_slice(array_values(array_unique($own)), 0, 8) as $u) {
+                $urls[] = $u;
+            }
+        }
+        $urls = array_values(array_unique($urls));
+        $all[$k] = $urls;
+        set_transient($key, $all, 12 * HOUR_IN_SECONDS);
+
+        return $urls;
+    }
+
+    /** One photo of the offers – the same for the whole day, another one tomorrow */
+    public static function offer_image(?WP_Term $t, string $type = ''): string
+    {
+        $urls = self::offer_images($t, $type);
+
+        return $urls ? $urls[abs(crc32(wp_date('Y-m-d').($t ? $t->term_id : $type))) % count($urls)] : '';
     }
 
     /** The term of the page (or ?taxonomy=…&term=… in the Elementor editor preview) */
@@ -57,10 +133,15 @@ class STA_Term_Page
             return '';
         }
         wp_enqueue_style('sta');
-        $img = get_term_meta($t->term_id, 'sta_image', true);
-        // a photo chosen in Elementor: instead of the one from the app, or when there is none
-        if ($a['image'] && ($a['image_mode'] === 'always' || ! $img)) {
+        // photo: chosen in WordPress for this page → from SeeInside → the one in Elementor → a photo of the offers on the page
+        $img = (string) (get_term_meta($t->term_id, 'sta_wp_image', true) ?: get_term_meta($t->term_id, 'sta_image', true));
+        if ($a['image_mode'] === 'items') {
+            $img = self::offer_image($t) ?: $img ?: $a['image'];
+        } elseif ($a['image'] && ($a['image_mode'] === 'always' || ! $img)) {
             $img = $a['image'];
+        }
+        if (! $img) {
+            $img = self::offer_image($t);
         }
         $tax = get_taxonomy($t->taxonomy);
         $crumbs = [];
@@ -126,6 +207,9 @@ class STA_Term_Page
         $type = $a['page_type'];
         $pid = (int) get_queried_object_id();
         $img = $a['image_mode'] === 'always' && $a['image'] ? $a['image'] : ((string) get_the_post_thumbnail_url($pid ?: null, 'full') ?: $a['image']);
+        if ($a['image_mode'] === 'items' && $type !== 'hotels') {
+            $img = self::offer_image(null, $type) ?: $img;
+        }
         // no photo chosen: the photo of a hotel (booking system) or of the newest offer of this kind
         if (! $img) {
             $img = $type === 'hotels' ? (string) ((get_option('sta_meta', [])['hotels']['cover'] ?? '') ?: '') : self::sample_image($type);
