@@ -4536,10 +4536,46 @@ msgid "Clear the list"
 msgstr "Исчисти ја листата"
 
 msgid "Create my profile"
-msgstr "Креирај мој профил"
+msgstr "Креирај ми профил"
 
 msgid "follow this and every next booking, documents, offers and the wish list in one place"
 msgstr "следете ја оваа и секоја следна резервација, документите, понудите и листата на желби на едно место"
 
 msgid "Password for the profile (at least 8 characters)"
 msgstr "Лозинка за профилот (најмалку 8 знаци)"
+
+msgid "You already have a profile – we sent a login link to %s. The booking is in it."
+msgstr "Веќе имате профил – испративме линк за најава на %s. Резервацијата е во профилот."
+
+msgid "Your profile is ready – we sent the login link and the password to %s."
+msgstr "Профилот е креиран – линкот за најава и лозинката ги испративме на %s."
+
+msgid "Your profile is ready, %s!"
+msgstr "Вашиот профил е подготвен, %s!"
+
+msgid "Your booking %s is in your profile."
+msgstr "Вашата резервација %s е во профилот."
+
+msgid "There you follow all your bookings, documents, payments, offers and your wish list."
+msgstr "Таму ги следите сите резервации, документи, плаќања, понуди и листата на желби."
+
+msgid "Open my profile"
+msgstr "Отвори го мојот профил"
+
+msgid "Next time log in with:"
+msgstr "Следниот пат најавете се со:"
+
+msgid "You can change the password in your profile under \"My data\"."
+msgstr "Лозинката можете да ја смените во профилот, во „Мои податоци“."
+
+msgid "The button works for 7 days. Log in page:"
+msgstr "Копчето важи 7 дена. Страница за најава:"
+
+msgid "Your profile at %s – login details"
+msgstr "Вашиот профил во %s – податоци за најава"
+
+msgid "Log in to your profile – %s"
+msgstr "Најава во вашиот профил – %s"
+
+msgid "follow this and every next booking, documents, offers and the wish list in one place. We send you the login link and the password by e-mail."
+msgstr "ќе ви испратиме линк за најава и лозинка на е-пошта, за да ги следите оваа и секоја следна резервација, документите и понудите на едно место."

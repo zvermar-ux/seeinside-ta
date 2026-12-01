@@ -511,6 +511,7 @@
       var btn = $('[type="submit"]', form), label = btn.textContent; btn.disabled = true; btn.textContent = T.sending;
       api('visa', { method: 'POST', body: fd }).then(function (r) {
         if (r.ok && r.body && r.body.data) {
+          form.dispatchEvent(new CustomEvent('sta:booked', { bubbles: true, detail: { booking: r.body.data, data: { customer: { name: ((fd.get('first_name') || '') + ' ' + (fd.get('last_name') || '')).trim(), email: fd.get('email') || '', phone: fd.get('phone') || '' } } } }));   // profile (account.js)
           if (payGo(form, r.body.data)) return;
           msg(form, '<b>' + esc(T.thanks) + '</b><span class="sta-muted">' + esc(T.reference) + ':</span><span class="sta-ref">' + esc(r.body.data.reference) + '</span>', true);
           form.reset();

@@ -135,27 +135,21 @@
     }).catch(function () { box.innerHTML = '<p class="sta-msg is-error">' + esc(T.unreachable) + '</p>'; });
   }
 
-  /* ---------- booking form: "Create my profile" ---------- */
-  $$('[data-sta-acc-opt]').forEach(function (opt) {
-    var form = opt.closest('form'), cb = $('[data-sta-acc-create]', opt), pw = $('[data-sta-acc-pw]', opt), pl = $('[data-sta-acc-pass]', opt);
-    cb.addEventListener('change', function () { pl.hidden = !cb.checked; pw.required = cb.checked; if (cb.checked) pw.focus(); });
-    form.addEventListener('submit', function (e) {
-      if (cb.checked && pw.value.length < 8) { e.preventDefault(); e.stopImmediatePropagation(); pw.classList.add('is-invalid'); pw.focus(); }
-    }, true);
-    form.addEventListener('sta:booked', function (e) {
-      if (!cb.checked || pw.value.length < 8) return;
-      var c = (e.detail && e.detail.data && e.detail.data.customer) || {};
-      fetch(A.rest + 'register', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: c.name || '', email: c.email || '', phone: c.phone || '', password: pw.value, wish: localWish() }) })
-        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); })
-        .then(function (r) {
-          var m = $('[data-sta-msg]', form); if (!m) return;
-          var p = document.createElement('p'); p.className = 'sta-msg ' + (r.ok ? 'is-ok' : 'is-warn');
-          p.innerHTML = esc(r.ok ? T.accCreated : (r.body && r.body.exists ? T.accExists : ((r.body && r.body.message) || T.error))) + ' <a href="' + esc(A.url) + '">' + esc(A.url.replace(/^https?:\/\//, '')) + '</a>';
-          m.appendChild(p);
-        }).catch(function () {});
-      pw.value = ''; cb.checked = false; pl.hidden = true;
-    });
+  /* ---------- every booking form (tours, apartments, events, visas, hotels, charters): "Create my profile" ---------- */
+  document.addEventListener('sta:booked', function (e) {
+    var form = e.target, cb = form && form.querySelector && $('[data-sta-acc-create]', form);
+    if (!cb || !cb.checked) return;
+    var c = (e.detail && e.detail.data && e.detail.data.customer) || {}, ref = (e.detail && e.detail.booking && e.detail.booking.reference) || '';
+    if (!c.email) return;
+    // keepalive: the request finishes even when the page goes on to the card payment
+    fetch(A.rest + 'from-booking', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: c.name || '', email: c.email || '', phone: c.phone || '', reference: ref, wish: localWish() }) })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      .then(function (r) {
+        var text = (r.body && r.body.message) || T.error, m = form.isConnected ? $('[data-sta-msg]', form) : null;
+        if (m) { var p = document.createElement('p'); p.className = 'sta-msg ' + (r.ok ? 'is-ok' : 'is-warn'); p.textContent = text; m.appendChild(p); } else toast(text);
+      }).catch(function () {});
+    cb.checked = false;
   });
 
   /* ---------- staff: "Offer to a client" on a tour / apartment ---------- */

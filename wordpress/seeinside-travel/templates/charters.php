@@ -43,6 +43,7 @@ defined('ABSPATH') || exit;
                 <label class="sta-field"><span><?php esc_html_e('E-mail', 'seeinside-travel'); ?> *</span><input type="email" name="customer[email]" required></label>
                 <label class="sta-field sta-col-2"><span><?php esc_html_e('Message', 'seeinside-travel'); ?></span><textarea name="message" rows="2"></textarea></label>
             </div>
+            <?php echo function_exists('sta_account_checkbox') ? sta_account_checkbox() : ''; // phpcs:ignore ?>
             <button type="submit" class="sta-btn sta-btn-block"><?php esc_html_e('Send booking', 'seeinside-travel'); ?></button>
             <div class="sta-msg" data-sta-msg role="status" aria-live="polite"></div>
         </form>

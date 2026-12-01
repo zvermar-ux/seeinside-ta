@@ -600,7 +600,7 @@
         + '<label class="sta-field"><span>' + esc(L.message) + '</span><textarea name="message" rows="2"></textarea></label>'
         + '<input type="text" name="website" class="sta-hp" tabindex="-1" autocomplete="off" aria-hidden="true">'
         + payChoice(rate.price, h.currency)
-        + (H.terms || '')
+        + (H.account || '') + (H.terms || '')
         + '<label class="sta-check sta-consent"><input type="checkbox" required> <span>' + (H.consent || '') + '</span></label>'
         + '<div class="sta-msg" data-sta-msg></div><button type="submit" class="sta-btn sta-btn-block">' + esc(L.send) + '</button></form>';
       document.body.appendChild(dlg);
@@ -636,6 +636,7 @@
           }
           if (!r.ok) { K.msg(form, K.errors(r.body), false); return; }
           var d = r.body.data || {};
+          form.dispatchEvent(new CustomEvent('sta:booked', { bubbles: true, detail: { booking: d, data: payload } }));   // profile (account.js)
           if (d.payment && d.payment.method === 'card' && d.payment.url) {
             K.msg(form, '<span class="sta-spin"></span> <b>' + esc(L.payGo) + '</b> ' + esc(d.reference || ''), true);
             setTimeout(function () { location.href = d.payment.url; }, 700);

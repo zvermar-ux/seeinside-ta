@@ -149,6 +149,7 @@ class STA_Account
         $logged = fn () => is_user_logged_in();
         register_rest_route($ns, '/account/login', ['methods' => 'POST', 'callback' => [self::class, 'r_login'], 'permission_callback' => $open]);
         register_rest_route($ns, '/account/register', ['methods' => 'POST', 'callback' => [self::class, 'r_register'], 'permission_callback' => $open]);
+        register_rest_route($ns, '/account/from-booking', ['methods' => 'POST', 'callback' => [self::class, 'r_from_booking'], 'permission_callback' => $open]);
         register_rest_route($ns, '/account/logout', ['methods' => 'POST', 'callback' => [self::class, 'r_logout'], 'permission_callback' => $logged]);
         register_rest_route($ns, '/account/resend', ['methods' => 'POST', 'callback' => [self::class, 'r_resend'], 'permission_callback' => $logged]);
         register_rest_route($ns, '/account/profile', ['methods' => 'POST', 'callback' => [self::class, 'r_profile'], 'permission_callback' => $logged]);
@@ -232,6 +233,78 @@ class STA_Account
         sta_log('account: new client profile '.$email);
 
         return new WP_REST_Response(['ok' => true, 'url' => self::url(), 'message' => __('Your profile was created – confirm it with the link we sent to your e-mail.', 'seeinside-travel')], 201);
+    }
+
+    /**
+     * "Create my profile" ticked in the booking form: the profile is made with a password of its own and the client
+     * gets an e-mail with the password and a link that logs in at once (and confirms the e-mail).
+     * Nobody is logged in here – only the owner of the e-mail gets in. An existing profile gets just the login link.
+     */
+    public static function r_from_booking(WP_REST_Request $r): WP_REST_Response
+    {
+        if (sta_honeypot_filled($r) || ! self::throttle('booking_acc', 5)) {
+            return self::err(__('Too many tries. Wait a few minutes.', 'seeinside-travel'), 429);
+        }
+        $email = sanitize_email((string) $r->get_param('email'));
+        $name = sanitize_text_field((string) $r->get_param('name'));
+        $ref = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $r->get_param('reference'));
+        if (! is_email($email)) {
+            return self::err(__('Enter a valid e-mail.', 'seeinside-travel'));
+        }
+        $user = get_user_by('email', $email);
+        if ($user) {
+            self::send_access($user->ID, null, $ref);
+
+            return new WP_REST_Response(['ok' => true, 'exists' => true, 'message' => sprintf(__('You already have a profile – we sent a login link to %s. The booking is in it.', 'seeinside-travel'), $email)], 200);
+        }
+        $login = sanitize_user(strstr($email, '@', true), true) ?: 'client';
+        $base = $login;
+        $i = 2;
+        while (username_exists($login)) {
+            $login = $base.$i++;
+        }
+        $pass = wp_generate_password(10, false);
+        $uid = wp_insert_user(['user_login' => $login, 'user_email' => $email, 'user_pass' => $pass, 'display_name' => $name ?: $login,
+            'first_name' => trim(strtok($name, ' ') ?: ''), 'last_name' => trim((string) substr($name, strlen((string) strtok($name, ' ')))), 'role' => get_role('sta_client') ? 'sta_client' : 'subscriber']);
+        if (is_wp_error($uid)) {
+            return self::err($uid->get_error_message());
+        }
+        update_user_meta($uid, 'sta_phone', sanitize_text_field((string) $r->get_param('phone')));
+        update_user_meta($uid, 'sta_verified', '0');
+        self::merge_wish($uid, (array) $r->get_param('wish'));
+        self::send_access($uid, $pass, $ref);
+        sta_log('account: profile from booking '.$ref.' '.$email);
+
+        return new WP_REST_Response(['ok' => true, 'message' => sprintf(__('Your profile is ready – we sent the login link and the password to %s.', 'seeinside-travel'), $email)], 201);
+    }
+
+    /** E-mail: login link (7 days, confirms the e-mail) + the password of a new profile */
+    public static function send_access(int $uid, ?string $password, string $reference = ''): void
+    {
+        $u = get_userdata($uid);
+        if (! $u) {
+            return;
+        }
+        $token = wp_generate_password(32, false);
+        update_user_meta($uid, 'sta_verify_token', wp_hash_password($token));
+        update_user_meta($uid, 'sta_verify_until', time() + 7 * DAY_IN_SECONDS);
+        $link = add_query_arg('sta_verify', $uid.'.'.$token, home_url('/'));
+        $agency = (array) (get_option('sta_meta', [])['agency'] ?? []);
+        $from = (string) ($agency['name'] ?? get_bloginfo('name'));
+        $color = (string) (get_option('sta_settings', [])['color_primary'] ?? '#0e7490') ?: '#0e7490';
+        $row = fn ($k, $v) => '<tr><td style="padding:6px 0;color:#64748b;width:120px">'.esc_html($k).'</td><td style="padding:6px 0;font-weight:700;color:#0f172a;font-family:Consolas,monospace">'.esc_html($v).'</td></tr>';
+        $html = '<div style="background:#f1f5f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:26px 24px;color:#334155">'
+            .'<h2 style="margin:0 0 10px;color:#0f172a;font-size:20px">'.esc_html($password ? sprintf(__('Your profile is ready, %s!', 'seeinside-travel'), $u->first_name ?: $u->display_name) : sprintf(__('Hello, %s', 'seeinside-travel'), $u->first_name ?: $u->display_name)).'</h2>'
+            .'<p style="margin:0 0 16px">'.esc_html(($reference ? sprintf(__('Your booking %s is in your profile.', 'seeinside-travel'), $reference).' ' : '').__('There you follow all your bookings, documents, payments, offers and your wish list.', 'seeinside-travel')).'</p>'
+            .'<p style="text-align:center;margin:0 0 18px"><a href="'.esc_url($link).'" style="display:inline-block;background:'.esc_attr($color).';color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:999px">'.esc_html__('Open my profile', 'seeinside-travel').'</a></p>'
+            .($password ? '<p style="margin:0 0 6px">'.esc_html__('Next time log in with:', 'seeinside-travel').'</p><table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px">'.$row(__('E-mail', 'seeinside-travel'), $u->user_email).$row(__('Password', 'seeinside-travel'), $password).'</table>'
+                .'<p style="margin:0 0 14px;font-size:13px">'.esc_html__('You can change the password in your profile under "My data".', 'seeinside-travel').'</p>' : '')
+            .'<p style="font-size:12px;color:#94a3b8;margin:0">'.esc_html__('The button works for 7 days. Log in page:', 'seeinside-travel').' <a href="'.esc_url(self::url()).'" style="color:#94a3b8">'.esc_html(self::url()).'</a> · '.esc_html($from).'</p></div></div>';
+        $headers = ['Content-Type: text/html; charset=UTF-8'];
+        if (! empty($agency['email']) && is_email($agency['email'])) {
+            $headers[] = 'Reply-To: '.$from.' <'.$agency['email'].'>';
+        }
+        wp_mail($u->user_email, $password ? sprintf(__('Your profile at %s – login details', 'seeinside-travel'), $from) : sprintf(__('Log in to your profile – %s', 'seeinside-travel'), $from), $html, $headers);
     }
 
     public static function r_logout(): WP_REST_Response
@@ -355,6 +428,7 @@ class STA_Account
         }
         $token = wp_generate_password(32, false);
         update_user_meta($uid, 'sta_verify_token', wp_hash_password($token));
+        delete_user_meta($uid, 'sta_verify_until');
         $link = add_query_arg('sta_verify', $uid.'.'.$token, home_url('/'));
         $agency = (array) (get_option('sta_meta', [])['agency'] ?? []);
         $from = (string) ($agency['name'] ?? get_bloginfo('name'));
@@ -376,9 +450,13 @@ class STA_Account
         }
         [$uid, $token] = explode('.', $v, 2);
         $hash = (string) get_user_meta((int) $uid, 'sta_verify_token', true);
-        if ($hash !== '' && wp_check_password($token, $hash)) {
+        $until = (int) get_user_meta((int) $uid, 'sta_verify_until', true);
+        if ($hash !== '' && wp_check_password($token, $hash) && (! $until || $until >= time())) {
             update_user_meta((int) $uid, 'sta_verified', '1');
             delete_user_meta((int) $uid, 'sta_verify_token');
+            delete_user_meta((int) $uid, 'sta_verify_until');
+            // whoever was logged in to this profile before the e-mail was confirmed is logged out
+            WP_Session_Tokens::get_instance((int) $uid)->destroy_all();
             wp_set_current_user((int) $uid);
             wp_set_auth_cookie((int) $uid, true, is_ssl());
             wp_safe_redirect(add_query_arg('verified', '1', self::url()));
@@ -514,6 +592,17 @@ class STA_Account
                 .$f(__('Current password', 'seeinside-travel'), '<input type="password" name="password" required autocomplete="current-password">')
                 .'<button type="submit" class="sta-btn sta-btn-ghost">'.esc_html__('Delete my profile', 'seeinside-travel').'</button><div data-sta-msg></div></form></details>' : '');
     }
+}
+
+/** "Create my profile" tick for every booking form (tours, apartments, events, visas, hotels, charters) */
+function sta_account_checkbox(): string
+{
+    if (! class_exists('STA_Account') || (get_option('sta_settings', [])['acc_booking'] ?? '1') !== '1' || (is_user_logged_in() && ! current_user_can('edit_posts'))) {
+        return '';
+    }
+
+    return '<div class="sta-acc-opt" data-sta-acc-opt><label class="sta-check"><input type="checkbox" data-sta-acc-create> <span><b>'.esc_html__('Create my profile', 'seeinside-travel').'</b> – '
+        .esc_html__('follow this and every next booking, documents, offers and the wish list in one place. We send you the login link and the password by e-mail.', 'seeinside-travel').'</span></label></div>';
 }
 
 /** The hidden field of the forms is filled (a bot) */

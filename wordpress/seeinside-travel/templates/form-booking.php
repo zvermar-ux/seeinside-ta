@@ -168,12 +168,7 @@ $termPriceType = $d['terms']['price_type'] ?? '';
         <li><?php esc_html_e('Answer by e-mail, Viber or WhatsApp', 'seeinside-travel'); ?></li>
     </ul>
     <label class="sta-check sta-remember"><input type="checkbox" data-sta-remember checked> <span><?php esc_html_e('Remember my details on this device', 'seeinside-travel'); ?></span></label>
-    <?php if (! is_user_logged_in() && class_exists('STA_Account') && (get_option('sta_settings', [])['acc_booking'] ?? '1') === '1') : ?>
-        <div class="sta-acc-opt" data-sta-acc-opt>
-            <label class="sta-check"><input type="checkbox" data-sta-acc-create> <span><b><?php esc_html_e('Create my profile', 'seeinside-travel'); ?></b> – <?php esc_html_e('follow this and every next booking, documents, offers and the wish list in one place', 'seeinside-travel'); ?></span></label>
-            <label class="sta-field" data-sta-acc-pass hidden><span><?php esc_html_e('Password for the profile (at least 8 characters)', 'seeinside-travel'); ?></span><input type="password" data-sta-acc-pw minlength="8" autocomplete="new-password"></label>
-        </div>
-    <?php endif; ?>
+    <?php echo function_exists('sta_account_checkbox') ? sta_account_checkbox() : ''; // phpcs:ignore ?>
     <?php echo sta_terms_check(); // phpcs:ignore ?>
     <label class="sta-check sta-consent"><input type="checkbox" required> <span><?php echo wp_kses_post(sprintf(__('I agree that my data is used to process this request (%s).', 'seeinside-travel'), get_privacy_policy_url() ? '<a href="'.esc_url(get_privacy_policy_url()).'" target="_blank">'.__('privacy policy', 'seeinside-travel').'</a>' : __('privacy policy', 'seeinside-travel'))); ?></span></label>
     <button type="submit" class="sta-btn sta-btn-lg sta-btn-block"><?php echo esc_html($type === 'accommodation' ? __('Send booking request', 'seeinside-travel') : __('Send booking', 'seeinside-travel')); ?></button>

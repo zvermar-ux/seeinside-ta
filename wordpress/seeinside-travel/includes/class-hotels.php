@@ -59,6 +59,7 @@ class STA_Hotels
         wp_localize_script('sta-hotels', 'STA_HOTELS', [
             'payment' => sta_payment([], 'hotel'),   // card online / at the agency for hotels (rule of the agency)
             'terms' => sta_terms_check(),
+            'account' => function_exists('sta_account_checkbox') ? sta_account_checkbox() : '',
             'consent' => sprintf(__('I agree that my data is used to process this request (%s).', 'seeinside-travel'), $privacy ? '<a href="'.esc_url($privacy).'" target="_blank">'.esc_html__('privacy policy', 'seeinside-travel').'</a>' : esc_html__('privacy policy', 'seeinside-travel')),
             'destinations' => self::destinations(),
             // the apartment card (same design) with placeholders – the hotels are filled in by hotels.js
