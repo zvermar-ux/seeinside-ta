@@ -26,6 +26,7 @@ Route::prefix('public/{site}')->middleware([\App\Http\Middleware\AuthenticatePub
     Route::post('visa-applications', [BookingController::class, 'visaApplication'])->middleware(\App\Http\Middleware\AgencyModule::class.':visas');
     Route::get('bookings/{reference}', [BookingController::class, 'status']);
     Route::get('visa-applications/{reference}', [BookingController::class, 'visaStatus']);
+    Route::get('client/bookings', [BookingController::class, 'clientBookings'])->middleware('throttle:30,1');
     Route::post('reviews/verify', [ReviewController::class, 'verify'])->middleware('throttle:10,1');
     Route::post('reviews', [ReviewController::class, 'store'])->middleware('throttle:10,10');
     Route::post('photo-stories/verify', [\App\Http\Controllers\Api\PhotoStoryController::class, 'verify'])->middleware('throttle:10,1');
@@ -68,6 +69,7 @@ Route::middleware([AuthenticateApiClient::class, 'throttle:website'])->group(fun
     Route::post('reviews', [ReviewController::class, 'store'])->middleware('throttle:website-forms');
     Route::get('bookings/{reference}', [BookingController::class, 'status'])->middleware('throttle:website-forms');
     Route::get('visa-applications/{reference}', [BookingController::class, 'visaStatus'])->middleware('throttle:website-forms');
+    Route::get('client/bookings', [BookingController::class, 'clientBookings'])->middleware('throttle:website-forms');
 
     Route::get('tours', [CatalogController::class, 'tours'])->middleware(\App\Http\Middleware\AgencyModule::class.':tours');
     Route::get('tours/{slug}', [CatalogController::class, 'tour'])->middleware(\App\Http\Middleware\AgencyModule::class.':tours');

@@ -80,6 +80,17 @@ class STA_Webhook
             return new WP_REST_Response(['ok' => true, 'pong' => true, 'site' => home_url('/')], 200);
         }
 
+        // the main menu edited in the app
+        if ($event === 'menu.get' || $event === 'menu.save') {
+            try {
+                $out = $event === 'menu.get' ? STA_Menu_Api::get((int) ($p['menu_id'] ?? 0)) : STA_Menu_Api::save((array) ($p['data'] ?? []));
+            } catch (Throwable $e) {
+                $out = ['ok' => false, 'error' => $e->getMessage()];
+            }
+
+            return new WP_REST_Response($out, ! empty($out['ok']) ? 200 : 422);
+        }
+
         $type = (string) ($p['type'] ?? '');
 
         // push mode: the full record is in the message

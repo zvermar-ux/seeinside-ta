@@ -285,6 +285,10 @@ class STA_Cards
             if ($d['skin'] === 'stamp' && ! empty($d['postmark'])) {
                 $over .= self::postmark();
             }
+            // wish list (heart) – the client's profile
+            if (($it['kind'] ?? '') === 'post' && ! empty($it['id']) && (get_option('sta_settings', [])['acc_wish'] ?? '1') === '1') {
+                $over .= '<button type="button" class="sta-wish" data-sta-wish="'.(int) $it['id'].'" aria-pressed="false" aria-label="'.esc_attr__('Save to the wish list', 'seeinside-travel').'">'.sta_icon('heart').'</button>';
+            }
             $frame = $d['skin'] === 'stamp' ? '<div class="sta-c-stamp">'.$img.'</div>' : $img;
             $media = '<div class="sta-c-media">'.$frame.$over.'</div>';
         } elseif ($has('flag') && $it['country_code']) {

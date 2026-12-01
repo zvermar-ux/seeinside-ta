@@ -4138,3 +4138,408 @@ msgstr "Понуди означени за „First minute“ во аплика�
 
 msgid "No more online bookings are accepted for this tour. Call us – we will tell you about free places or a similar offer."
 msgstr "За оваа тура повеќе не се примаат онлајн резервации. Јавете ни се – ќе ве известиме за слободни места или слична понуда."
+
+msgid "Saved to your wish list"
+msgstr "Зачувано во листата на желби"
+
+msgid "Removed from your wish list"
+msgstr "Отстрането од листата на желби"
+
+msgid "Log in to keep your wish list on every device"
+msgstr "Најавете се за листата да ја имате на секој уред"
+
+msgid "Something went wrong. Please try again."
+msgstr "Нешто не е во ред. Обидете се повторно."
+
+msgid "Your profile was created – confirm it with the link we sent to your e-mail."
+msgstr "Профилот е креиран – потврдете го со линкот што ви го испративме на е-пошта."
+
+msgid "You already have a profile with this e-mail – log in to see the booking."
+msgstr "Веќе имате профил со оваа е-пошта – најавете се за да ја видите резервацијата."
+
+msgid "No bookings yet."
+msgstr "Сè уште немате резервации."
+
+msgid "Upcoming"
+msgstr "Претстојни"
+
+msgid "Past"
+msgstr "Минати"
+
+msgid "Details, documents & payment"
+msgstr "Детали, документи и плаќање"
+
+msgid "To pay"
+msgstr "За плаќање"
+
+msgid "Visa applications"
+msgstr "Барања за визи"
+
+msgid "Reference"
+msgstr "Број"
+
+msgid "The bookings cannot be loaded right now. Please try again later."
+msgstr "Резервациите моментално не може да се вчитаат. Обидете се подоцна."
+
+msgid "Delete your profile? Your bookings stay with the agency."
+msgstr "Да се избрише профилот? Резервациите остануваат кај агенцијата."
+
+msgid "My profile"
+msgstr "Мој профил"
+
+msgid "Log in"
+msgstr "Најава"
+
+msgid "Too many tries. Wait a few minutes."
+msgstr "Премногу обиди. Почекајте неколку минути."
+
+msgid "Wrong e-mail or password."
+msgstr "Погрешна е-пошта или лозинка."
+
+msgid "Signing up is turned off."
+msgstr "Регистрацијата е исклучена."
+
+msgid "Enter a valid e-mail."
+msgstr "Внесете исправна е-пошта."
+
+msgid "The password needs at least 8 characters."
+msgstr "Лозинката треба да има најмалку 8 знаци."
+
+msgid "You already have a profile with this e-mail – log in."
+msgstr "Веќе имате профил со оваа е-пошта – најавете се."
+
+msgid "We sent the link again – check your e-mail (and the spam folder)."
+msgstr "Повторно го испративме линкот – проверете ја е-поштата (и папката спам)."
+
+msgid "The current password is not right."
+msgstr "Моменталната лозинка не е точна."
+
+msgid "Staff profiles are deleted in WordPress."
+msgstr "Профилите на вработените се бришат во WordPress."
+
+msgid "Confirm your e-mail first."
+msgstr "Прво потврдете ја е-поштата."
+
+msgid "Welcome, %s!"
+msgstr "Добредојдовте, %s!"
+
+msgid "Confirm your e-mail and your profile is ready: all your bookings, documents, offers and your wish list in one place."
+msgstr "Потврдете ја е-поштата и профилот е подготвен: сите резервации, документи, понуди и листата на желби на едно место."
+
+msgid "Confirm my e-mail"
+msgstr "Потврди ја е-поштата"
+
+msgid "If you did not sign up, ignore this e-mail."
+msgstr "Ако не сте се регистрирале, занемарете ја оваа порака."
+
+msgid "Confirm your profile – %s"
+msgstr "Потврдете го профилот – %s"
+
+msgid "Your e-mail is confirmed – welcome!"
+msgstr "Е-поштата е потврдена – добредојдовте!"
+
+msgid "The link is not valid any more. Log in and ask for a new one."
+msgstr "Линкот веќе не важи. Најавете се и побарајте нов."
+
+msgid "My bookings"
+msgstr "Мои резервации"
+
+msgid "Offers for me"
+msgstr "Понуди за мене"
+
+msgid "Wish list"
+msgstr "Листа на желби"
+
+msgid "My data"
+msgstr "Мои податоци"
+
+msgid "Log out"
+msgstr "Одјава"
+
+msgid "Confirm your e-mail %s with the link we sent you – then your bookings show here."
+msgstr "Потврдете ја е-поштата %s со линкот што ви го испративме – потоа тука ќе се појават резервациите."
+
+msgid "Send the link again"
+msgstr "Испрати го линкот повторно"
+
+msgid "Hello, %s"
+msgstr "Здраво, %s"
+
+msgid "Password"
+msgstr "Лозинка"
+
+msgid "Forgot your password?"
+msgstr "Ја заборавивте лозинката?"
+
+msgid "New here? Create a profile"
+msgstr "Нов корисник? Креирајте профил"
+
+msgid "All your bookings, documents and payments in one place"
+msgstr "Сите резервации, документи и плаќања на едно место"
+
+msgid "Offers prepared for you by our team"
+msgstr "Понуди што нашиот тим ги подготвува за вас"
+
+msgid "Wish list – save tours and apartments with the heart"
+msgstr "Листа на желби – зачувајте тури и апартмани со срцето"
+
+msgid "Faster booking – your data is filled in"
+msgstr "Побрза резервација – податоците се пополнуваат сами"
+
+msgid "Password (at least 8 characters)"
+msgstr "Лозинка (најмалку 8 знаци)"
+
+msgid "Create profile"
+msgstr "Креирај профил"
+
+msgid "Your bookings show here once your e-mail is confirmed."
+msgstr "Резервациите ќе се појават тука штом ја потврдите е-поштата."
+
+msgid "A booking made with another e-mail is not shown here. Check it with its reference number on the booking status page, or ask us to change the e-mail."
+msgstr "Резервација направена со друга е-пошта не се гледа тука. Проверете ја со бројот на резервацијата на страницата за статус или побарајте од нас да ја смениме е-поштата."
+
+msgid "When our team prepares an offer for you, it shows here."
+msgstr "Кога нашиот тим ќе ви подготви понуда, ќе се појави тука."
+
+msgid "Expired"
+msgstr "Истечена"
+
+msgid "Valid until %s"
+msgstr "Важи до %s"
+
+msgid "See"
+msgstr "Види"
+
+msgid "Tap the heart on a tour or apartment to save it here."
+msgstr "Кликнете на срцето кај тура или апартман за да го зачувате тука."
+
+msgid "To change the e-mail, write to us."
+msgstr "За промена на е-поштата, пишете ни."
+
+msgid "Send me news and special offers"
+msgstr "Испраќајте ми новости и специјални понуди"
+
+msgid "Change password"
+msgstr "Промена на лозинка"
+
+msgid "Current password"
+msgstr "Моментална лозинка"
+
+msgid "New password"
+msgstr "Нова лозинка"
+
+msgid "Delete my profile"
+msgstr "Избриши го мојот профил"
+
+msgid "The profile is deleted from the website. Your bookings stay with the agency (we need them for the contract and the invoices)."
+msgstr "Профилот се брише од сајтот. Резервациите остануваат кај агенцијата (потребни се за договорот и фактурите)."
+
+msgid "Old links"
+msgstr "Стари линкови"
+
+msgid "Client profile"
+msgstr "Профил на клиент"
+
+msgid "Profile icon in the header, next to the magnifier"
+msgstr "Икона за профил во хедерот, до лупата"
+
+msgid "Heart on the cards and offers (wish list)"
+msgstr "Срце на картичките и понудите (листа на желби)"
+
+msgid "\"Create my profile\" in the booking form"
+msgstr "„Креирај профил“ во формуларот за резервација"
+
+msgid "Clients can sign up on the profile page"
+msgstr "Клиентите можат да се регистрираат на страницата за профил"
+
+msgid "The page: %s (shortcode <code>[sta_account]</code>). Offers to clients: the orange \"Offer to a client\" button on a tour / apartment, seen only by logged-in staff."
+msgstr "Страницата: %s (shortcode <code>[sta_account]</code>). Понуди до клиенти: портокаловото копче „Понуда за клиент“ на тура / апартман, го гледаат само најавени вработени."
+
+msgid "Save to the wish list"
+msgstr "Зачувај во листата на желби"
+
+msgid "Pages"
+msgstr "Страници"
+
+msgid "Lists (all tours, all apartments …)"
+msgstr "Листи (сите тури, сите апартмани …)"
+
+msgid "Blog categories"
+msgstr "Категории на блогот"
+
+msgid "Custom link"
+msgstr "Сопствен линк"
+
+msgid "Client offers"
+msgstr "Понуди до клиенти"
+
+msgid "Client offer"
+msgstr "Понуда до клиент"
+
+msgid "Offer to a client"
+msgstr "Понуда за клиент"
+
+msgid "only staff see this button"
+msgstr "ова копче го гледаат само вработените"
+
+msgid "Choose…"
+msgstr "Изберете…"
+
+msgid "No future dates on this offer."
+msgstr "Нема идни термини за оваа понуда."
+
+msgid "Room / unit"
+msgstr "Соба / единица"
+
+msgid "Any (the client chooses)"
+msgstr "Било која (клиентот избира)"
+
+msgid "Children ages (e.g. 4, 9)"
+msgstr "Возраст на децата (пр. 4, 9)"
+
+msgid "Price in the offer (optional)"
+msgstr "Цена во понудата (по избор)"
+
+msgid "e.g. 1.250 € for 2 adults + child"
+msgstr "пр. 1.250 € за 2 возрасни + дете"
+
+msgid "Note for the client"
+msgstr "Порака за клиентот"
+
+msgid "e.g. sea view, transfer included, offer valid until Friday…"
+msgstr "пр. поглед кон море, трансфер вклучен, понудата важи до петок…"
+
+msgid "Client name"
+msgstr "Име на клиентот"
+
+msgid "Client e-mail"
+msgstr "Е-пошта на клиентот"
+
+msgid "Client phone (Viber / WhatsApp)"
+msgstr "Телефон на клиентот (Viber / WhatsApp)"
+
+msgid "Valid until"
+msgstr "Важи до"
+
+msgid "Send the offer to the client's e-mail"
+msgstr "Испрати ја понудата на е-поштата на клиентот"
+
+msgid "Create the offer"
+msgstr "Креирај понуда"
+
+msgid "The offer is ready."
+msgstr "Понудата е подготвена."
+
+msgid "Copy"
+msgstr "Копирај"
+
+msgid "Open as the client"
+msgstr "Отвори како клиент"
+
+msgid "New offer"
+msgstr "Нова понуда"
+
+msgid "It was sent to the client's e-mail."
+msgstr "Испратена е на е-поштата на клиентот."
+
+msgid "The e-mail could not be sent – send the link yourself."
+msgstr "Е-поштата не можеше да се испрати – испратете го линкот сами."
+
+msgid "Hello%s, here is our offer for you:"
+msgstr "Здраво%s, еве ја нашата понуда за вас:"
+
+msgid "Choose a date."
+msgstr "Изберете датум."
+
+msgid "Choose a term."
+msgstr "Изберете термин."
+
+msgid "Enter the dates."
+msgstr "Внесете ги датумите."
+
+msgid "Client"
+msgstr "Клиент"
+
+msgid "See the offer and book"
+msgstr "Погледни ја понудата и резервирај"
+
+msgid "Offer: %1$s – %2$s"
+msgstr "Понуда: %1$s – %2$s"
+
+msgid "Offer for %s"
+msgstr "Понуда за %s"
+
+msgid "Your offer"
+msgstr "Вашата понуда"
+
+msgid "This offer has expired – the prices and free places may have changed. Send the request and we will confirm."
+msgstr "Понудата е истечена – цените и слободните места можеби се сменети. Испратете барање и ќе потврдиме."
+
+msgid "Booking from offer #%1$d (%2$s)"
+msgstr "Резервација од понуда #%1$d (%2$s)"
+
+msgid "price in the offer"
+msgstr "цена во понудата"
+
+msgid "Opened"
+msgstr "Отворена"
+
+msgid "Link"
+msgstr "Линк"
+
+msgid "By"
+msgstr "Од"
+
+msgid "expired"
+msgstr "истечена"
+
+msgid "Old links → new pages"
+msgstr "Стари линкови → нови страници"
+
+msgid "Links of the old site shared on social networks open the matching new page automatically (301 redirect). Tours and apartments of the old site (/st_tour/…, /st_hotel/…), pages and destinations are matched by the words in the link. When nothing similar exists, an old tour / apartment opens the list of tours / apartments."
+msgstr "Линковите од стариот сајт споделени на социјалните мрежи автоматски ја отвораат соодветната нова страница (301 пренасочување). Турите и апартманите од стариот сајт (/st_tour/…, /st_hotel/…), страниците и дестинациите се поврзуваат по зборовите во линкот. Кога нема ништо слично, стара тура / апартман ја отвора листата на тури / апартмани."
+
+msgid "Test a link"
+msgstr "Тестирај линк"
+
+msgid "Where does it go?"
+msgstr "Каде води?"
+
+msgid "not found – add a rule below"
+msgstr "не е пронајдено – додајте правило подолу"
+
+msgid "Manual rules"
+msgstr "Рачни правила"
+
+msgid "One per line: old link, a space, new link. They come before the automatic matching. Example:"
+msgstr "По едно во ред: стар линк, празно место, нов линк. Имаат предност пред автоматското поврзување. Пример:"
+
+msgid "Links still not found (404)"
+msgstr "Линкови што уште не се пронајдени (404)"
+
+msgid "None so far."
+msgstr "Засега нема."
+
+msgid "Copy a link into the rules above with its new address. A link that gets a rule disappears from this list."
+msgstr "Копирајте го линкот во правилата погоре со неговата нова адреса. Линкот што ќе добие правило исчезнува од листата."
+
+msgid "Visits"
+msgstr "Посети"
+
+msgid "Last"
+msgstr "Последна"
+
+msgid "Came from"
+msgstr "Дојде од"
+
+msgid "Clear the list"
+msgstr "Исчисти ја листата"
+
+msgid "Create my profile"
+msgstr "Креирај мој профил"
+
+msgid "follow this and every next booking, documents, offers and the wish list in one place"
+msgstr "следете ја оваа и секоја следна резервација, документите, понудите и листата на желби на едно место"
+
+msgid "Password for the profile (at least 8 characters)"
+msgstr "Лозинка за профилот (најмалку 8 знаци)"

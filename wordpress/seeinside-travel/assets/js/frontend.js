@@ -459,6 +459,7 @@
       api('booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function (r) {
         if (r.ok && r.body && r.body.data) {
           var d = r.body.data;
+          form.dispatchEvent(new CustomEvent('sta:booked', { bubbles: true, detail: { booking: d, data: data } }));   // profile (account.js)
           if (payGo(form, d)) { remember(data); return; }
           msg(form, '<b>' + esc(T.thanks) + '</b>' + (d.payment && d.payment.method === 'agency' ? '<span class="sta-muted">' + esc(T.payAgencyThanks) + '</span>' : '') + '<span class="sta-muted">' + esc(T.reference) + ':</span><span class="sta-ref">' + esc(d.reference) + '</span>' + (d.total ? esc(T.total) + ': <b>' + money(d.total, d.currency) + '</b>' : '')
             + (d.qr_url ? '<div class="sta-qr"><img src="' + esc(d.qr_url) + '" width="132" height="132" alt="QR ' + esc(d.reference) + '"><div><b>' + esc(T.qrTitle) + '</b><small>' + esc(T.qrHint) + '</small><a href="' + esc(d.qr_url) + '" download="' + esc(d.reference) + '.png" target="_blank" rel="noopener">' + esc(T.qrSave) + '</a></div></div>' : '')

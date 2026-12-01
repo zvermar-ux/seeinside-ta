@@ -207,6 +207,13 @@ class STA_Admin
         echo '<tr><th>'.esc_html__('Main menu on smaller screens', 'seeinside-travel').'</th><td><label><input type="checkbox" name="menu_more" value="1"'.checked(($s['menu_more'] ?? '1') === '1', true, false).'> '
             .esc_html__('Never break into two rows: items that do not fit go under "⋯" at the end (click shows them)', 'seeinside-travel').'</label>'
             .'<p class="description">'.esc_html__('Also: at most 10 px between the buttons in the header.', 'seeinside-travel').'</p></td></tr>';
+        $chk = fn ($k, $label) => '<label><input type="checkbox" name="'.$k.'" value="1"'.checked(($s[$k] ?? '1') === '1', true, false).'> '.esc_html($label).'</label><br>';
+        echo '<tr><th>'.esc_html__('Client profile', 'seeinside-travel').'</th><td>'
+            .$chk('acc_header', __('Profile icon in the header, next to the magnifier', 'seeinside-travel'))
+            .$chk('acc_wish', __('Heart on the cards and offers (wish list)', 'seeinside-travel'))
+            .$chk('acc_booking', __('"Create my profile" in the booking form', 'seeinside-travel'))
+            .$chk('acc_register', __('Clients can sign up on the profile page', 'seeinside-travel'))
+            .'<p class="description">'.wp_kses_post(sprintf(__('The page: %s (shortcode <code>[sta_account]</code>). Offers to clients: the orange "Offer to a client" button on a tour / apartment, seen only by logged-in staff.', 'seeinside-travel'), '<a href="'.esc_url(STA_Account::url()).'" target="_blank">'.esc_html(STA_Account::url()).'</a>')).'</p></td></tr>';
         echo '<tr><th>'.esc_html__('Offers per page', 'seeinside-travel').'</th><td><input type="number" min="3" max="60" name="per_page" value="'.esc_attr($s['per_page'] ?? 12).'"></td></tr>';
         echo '<tr><th>'.esc_html__('Colours', 'seeinside-travel').'</th><td><label>'.esc_html__('Main', 'seeinside-travel').' <input type="color" name="color_primary" value="'.esc_attr($s['color_primary'] ?? '#0ea5e9').'"></label> &nbsp; <label>'.esc_html__('Accent (badges)', 'seeinside-travel').' <input type="color" name="color_accent" value="'.esc_attr($s['color_accent'] ?? '#f97316').'"></label><p class="description">'.esc_html__('Elementor widgets also have their own colour settings.', 'seeinside-travel').'</p></td></tr>';
         $gl = $s['gallery_layout'] ?? 'mosaic';
@@ -474,6 +481,9 @@ class STA_Admin
             $s['archive_mode'] = in_array($_POST['archive_mode'] ?? '', ['auto', 'theme'], true) ? $_POST['archive_mode'] : 'auto';
             $s['qs_header'] = ($_POST['qs_header'] ?? 'auto') === 'off' ? 'off' : 'auto';
             $s['menu_more'] = ! empty($_POST['menu_more']) ? '1' : '0';
+            foreach (['acc_header', 'acc_wish', 'acc_booking', 'acc_register'] as $k) {
+                $s[$k] = ! empty($_POST[$k]) ? '1' : '0';
+            }
             $s['per_page'] = max(3, min(60, (int) ($_POST['per_page'] ?? 12)));
             $s['color_primary'] = sanitize_hex_color(wp_unslash($_POST['color_primary'] ?? '')) ?: '';
             $s['color_accent'] = sanitize_hex_color(wp_unslash($_POST['color_accent'] ?? '')) ?: '';

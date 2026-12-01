@@ -292,6 +292,74 @@ class BookingController extends Controller
         ]]);
     }
 
+    /**
+     * All bookings and visa applications of one client (the "My profile" page of the website).
+     * ?t= token made by the website: base64url({"e":email,"x":expires}).hex(hmac_sha256(payload, webhook secret)) –
+     * the website gives it only to a logged-in client whose e-mail it has verified.
+     */
+    public function clientBookings(Request $request): JsonResponse
+    {
+        $client = app()->bound(\App\Models\ApiClient::class) ? app(\App\Models\ApiClient::class) : null;
+        $email = self::emailFromToken((string) $request->query('t'), (string) $client?->webhook_secret);
+        if (! $email) {
+            return response()->json(['message' => 'Invalid or expired token.'], 403);
+        }
+        $agencyId = $this->agencyId($request);
+        $img = fn ($m) => $m && ($m->cover_image ?? null) ? (str_starts_with($m->cover_image, 'http') ? $m->cover_image : \Illuminate\Support\Facades\Storage::disk('public')->url($m->cover_image)) : null;
+        $bookings = Booking::query()->withoutGlobalScopes()->with(['bookable', 'departure', 'room'])->where('agency_id', $agencyId)
+            ->whereRaw('LOWER(TRIM(customer_email)) = ?', [$email])->orderByDesc('created_at')->limit(100)->get()
+            ->map(fn (Booking $b) => [
+                'reference' => $b->reference,
+                'offer' => $b->itemTitle(),
+                'type' => $b->bookable_type ? class_basename($b->bookable_type) : null,
+                'room' => $b->room ? (method_exists($b->room, 'tr') ? $b->room->tr('name') : (is_array($b->room->name) ? ($b->room->name['mk'] ?? reset($b->room->name)) : $b->room->name)) : null,
+                'image' => $img($b->bookable),
+                'date_from' => ($b->date_from ?? $b->departure?->start_date)?->toDateString(),
+                'date_to' => ($b->date_to ?? $b->departure?->end_date)?->toDateString(),
+                'adults' => (int) $b->adults,
+                'children' => (int) $b->children,
+                'status' => ['value' => $b->status?->value, 'label' => $b->status?->labels()],
+                'payment_status' => ['value' => $b->payment_status?->value, 'label' => $b->payment_status?->labels()],
+                'total' => $b->total !== null ? (float) $b->total : null,
+                'paid' => (float) $b->paid_amount,
+                'currency' => $b->currency,
+                'created_at' => $b->created_at?->toIso8601String(),
+                'manage_url' => \App\Http\Controllers\PortalController::url($b),
+            ])->values();
+        $visas = VisaApplication::query()->withoutGlobalScopes()->with('visaType')->where('agency_id', $agencyId)
+            ->whereRaw('LOWER(TRIM(email)) = ?', [$email])->orderByDesc('created_at')->limit(50)->get()
+            ->map(fn (VisaApplication $a) => [
+                'reference' => $a->reference,
+                'visa' => $a->visaType ? trim($a->visaType->country.' – '.$a->visaType->tr('name')) : null,
+                'name' => trim($a->first_name.' '.$a->last_name),
+                'status' => ['value' => $a->status?->value, 'label' => $a->status?->labels()],
+                'payment_status' => ['value' => $a->payment_status?->value, 'label' => $a->payment_status?->labels()],
+                'amount' => $a->amount !== null ? (float) $a->amount : null,
+                'currency' => $a->currency,
+                'created_at' => $a->created_at?->toIso8601String(),
+            ])->values();
+
+        return response()->json(['data' => ['bookings' => $bookings, 'visas' => $visas]]);
+    }
+
+    /** The e-mail in a token signed by the website (null = wrong signature / expired) */
+    public static function emailFromToken(string $token, string $secret): ?string
+    {
+        if ($secret === '' || ! str_contains($token, '.')) {
+            return null;
+        }
+        [$payload, $sig] = explode('.', $token, 2);
+        if (! hash_equals(hash_hmac('sha256', $payload, $secret), $sig)) {
+            return null;
+        }
+        $d = json_decode((string) base64_decode(strtr($payload, '-_', '+/')), true);
+        if (! is_array($d) || empty($d['e']) || (int) ($d['x'] ?? 0) < time()) {
+            return null;
+        }
+
+        return mb_strtolower(trim((string) $d['e']));
+    }
+
     /** Status of a visa application for the applicant (reference + e-mail) */
     public function visaStatus(Request $request, string $reference): JsonResponse
     {

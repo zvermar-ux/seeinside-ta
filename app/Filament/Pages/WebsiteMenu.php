@@ -1,0 +1,394 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\ApiClient;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * The website's main menu (WordPress), edited here.
+ * Every time the page opens, the menu is loaded fresh from WordPress (a change made there shows here);
+ * "Save" sends this version back and WordPress shows it at once.
+ */
+class WebsiteMenu extends Page
+{
+    use \App\Filament\Concerns\CustomizableNavigation;
+
+    protected static ?string $navigationIcon = 'heroicon-o-bars-3';
+
+    protected static ?string $navigationGroup = 'settings';
+
+    protected static ?int $navigationSort = 7;
+
+    protected static ?string $slug = 'website-menu';
+
+    protected static string $view = 'filament.pages.website-menu';
+
+    /** rows in display order: key, id, depth, title, type, object, object_id, url, target, classes, kind, original */
+    public array $items = [];
+
+    public array $menus = [];
+
+    public ?int $menuId = null;
+
+    public ?int $clientId = null;
+
+    public ?string $error = null;
+
+    public ?string $siteUrl = null;
+
+    public bool $dirty = false;
+
+    /* add panel */
+    public string $addGroup = '';
+
+    public string $addSearch = '';
+
+    public array $addPick = [];
+
+    public string $customTitle = '';
+
+    public string $customUrl = '';
+
+    public static function defaultNavigationLabel(): string
+    {
+        return __('Website menu');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Website menu');
+    }
+
+    public static function canAccess(): bool
+    {
+        $u = Auth::user();
+
+        return $u && ($u->isSuperAdmin() || ($u->agency_id && $u->can('integrations.manage')));
+    }
+
+    public function mount(): void
+    {
+        $this->clientId = $this->clients()->first()?->id;
+        $this->load();
+    }
+
+    /** Connected WordPress sites of the agency */
+    public function clients()
+    {
+        $u = Auth::user();
+
+        return ApiClient::query()
+            ->when(! $u->isSuperAdmin() || $u->agency_id, fn ($q) => $q->where('agency_id', $u->agency_id))
+            ->where('is_active', true)->whereNotNull('webhook_url')->orderBy('id')->get();
+    }
+
+    public function updatedClientId(): void
+    {
+        $this->menuId = null;
+        $this->load();
+    }
+
+    public function updatedMenuId(): void
+    {
+        $this->load();
+    }
+
+    /** Loads the menu fresh from WordPress */
+    public function load(): void
+    {
+        $this->error = null;
+        $r = $this->call('menu.get', ['menu_id' => $this->menuId ?: 0]);
+        if (! $r) {
+            return;
+        }
+        $this->apply($r);
+        $this->dirty = false;
+    }
+
+    protected function apply(array $r): void
+    {
+        $this->menuId = (int) ($r['menu_id'] ?? 0) ?: null;
+        $this->menus = (array) ($r['menus'] ?? []);
+        // the lists of tours / apartments / pages … can be long: kept on the server, not sent with every click
+        $sources = (array) ($r['sources'] ?? []);
+        \Illuminate\Support\Facades\Cache::put($this->sourcesKey(), $sources, now()->addHours(6));
+        $this->siteUrl = $r['site'] ?? null;
+        if ($this->addGroup === '' || ! collect($sources)->firstWhere('key', $this->addGroup)) {
+            $this->addGroup = (string) ($sources[0]['key'] ?? '');
+        }
+        // WordPress items (with parents) → rows in tree order with a depth
+        $all = collect((array) ($r['items'] ?? []))->sortBy('order')->values();
+        $children = $all->groupBy(fn ($i) => (int) $i['parent']);
+        $ids = $all->pluck('id')->flip();
+        $rows = [];
+        $walk = function (int $parent, int $depth) use (&$walk, &$rows, $children) {
+            foreach ($children->get($parent, []) as $i) {
+                $rows[] = $this->row($i, $depth);
+                $walk((int) $i['id'], $depth + 1);
+            }
+        };
+        $walk(0, 0);
+        // items whose parent is missing: at the top
+        foreach ($all as $i) {
+            if ((int) $i['parent'] && ! $ids->has((int) $i['parent'])) {
+                $rows[] = $this->row($i, 0);
+            }
+        }
+        $this->items = $rows;
+    }
+
+    protected function row(array $i, int $depth): array
+    {
+        return [
+            'key' => 'w'.$i['id'], 'id' => (int) $i['id'], 'depth' => $depth,
+            'title' => (string) $i['title'], 'type' => (string) $i['type'], 'object' => (string) $i['object'], 'object_id' => (int) $i['object_id'],
+            'url' => (string) $i['url'], 'target' => (string) ($i['target'] ?? ''), 'classes' => (string) ($i['classes'] ?? ''),
+            'kind' => (string) ($i['kind'] ?? ''), 'original' => (string) ($i['original'] ?? ''),
+        ];
+    }
+
+    protected function sourcesKey(): string
+    {
+        return 'website-menu-sources:'.Auth::id().':'.$this->clientId;
+    }
+
+    public function sources(): array
+    {
+        $s = \Illuminate\Support\Facades\Cache::get($this->sourcesKey());
+        if (! is_array($s) && ($r = $this->call('menu.get', ['menu_id' => $this->menuId ?: 0]))) {
+            $s = (array) ($r['sources'] ?? []);
+            \Illuminate\Support\Facades\Cache::put($this->sourcesKey(), $s, now()->addHours(6));
+        }
+
+        return is_array($s) ? $s : [];
+    }
+
+    /* ---------------- editing ---------------- */
+
+    protected function idx(string $key): ?int
+    {
+        foreach ($this->items as $i => $r) {
+            if ($r['key'] === $key) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    /** the row and all its sub-items */
+    protected function block(int $i): int
+    {
+        $d = $this->items[$i]['depth'];
+        $n = 1;
+        while (isset($this->items[$i + $n]) && $this->items[$i + $n]['depth'] > $d) {
+            $n++;
+        }
+
+        return $n;
+    }
+
+    public function moveUp(string $key): void
+    {
+        $i = $this->idx($key);
+        if ($i === null || $i === 0) {
+            return;
+        }
+        $d = $this->items[$i]['depth'];
+        // previous sibling (same depth) before it, not crossing the parent
+        $j = $i - 1;
+        while ($j >= 0 && $this->items[$j]['depth'] > $d) {
+            $j--;
+        }
+        if ($j < 0 || $this->items[$j]['depth'] < $d) {
+            return;
+        }
+        $block = array_splice($this->items, $i, $this->block($i));
+        array_splice($this->items, $j, 0, $block);
+        $this->dirty = true;
+    }
+
+    public function moveDown(string $key): void
+    {
+        $i = $this->idx($key);
+        if ($i === null) {
+            return;
+        }
+        $d = $this->items[$i]['depth'];
+        $n = $this->block($i);
+        $next = $i + $n;
+        if (! isset($this->items[$next]) || $this->items[$next]['depth'] !== $d) {
+            return;
+        }
+        $nextLen = $this->block($next);
+        $block = array_splice($this->items, $i, $n);
+        array_splice($this->items, $i + $nextLen, 0, $block);
+        $this->dirty = true;
+    }
+
+    /** → under the item above */
+    public function indent(string $key): void
+    {
+        $i = $this->idx($key);
+        if (! $i || $this->items[$i]['depth'] >= 4 || $this->items[$i - 1]['depth'] < $this->items[$i]['depth']) {
+            return;
+        }
+        $n = $this->block($i);
+        for ($k = $i; $k < $i + $n; $k++) {
+            $this->items[$k]['depth']++;
+        }
+        $this->dirty = true;
+    }
+
+    /** ← one level out */
+    public function outdent(string $key): void
+    {
+        $i = $this->idx($key);
+        if ($i === null || $this->items[$i]['depth'] === 0) {
+            return;
+        }
+        $d = $this->items[$i]['depth'];
+        $n = $this->block($i);
+        // the following siblings become its children (like WordPress), so the order stays as it looks
+        $end = $i + $n;
+        while (isset($this->items[$end]) && $this->items[$end]['depth'] >= $d) {
+            $end++;
+        }
+        for ($k = $i; $k < $end; $k++) {
+            $this->items[$k]['depth'] = $k < $i + $n ? $this->items[$k]['depth'] - 1 : $this->items[$k]['depth'];
+        }
+        $this->dirty = true;
+    }
+
+    public function remove(string $key): void
+    {
+        $i = $this->idx($key);
+        if ($i === null) {
+            return;
+        }
+        // sub-items move one level up instead of disappearing
+        $d = $this->items[$i]['depth'];
+        $n = $this->block($i);
+        for ($k = $i + 1; $k < $i + $n; $k++) {
+            $this->items[$k]['depth'] = max($d, $this->items[$k]['depth'] - 1);
+        }
+        array_splice($this->items, $i, 1);
+        $this->dirty = true;
+    }
+
+    public function updatedItems(): void
+    {
+        $this->dirty = true;
+    }
+
+    public function addPicked(): void
+    {
+        $g = collect($this->sources())->firstWhere('key', $this->addGroup);
+        if (! $g) {
+            return;
+        }
+        $picked = array_keys(array_filter($this->addPick));
+        foreach ((array) $g['items'] as $it) {
+            $pk = $g['type'] === 'post_type_archive' ? 'a:'.$it['object'] : (string) $it['id'];
+            if (! in_array($pk, $picked, true)) {
+                continue;
+            }
+            $this->items[] = [
+                'key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'title' => (string) $it['title'],
+                'type' => $g['type'], 'object' => $g['type'] === 'post_type_archive' ? $it['object'] : $g['object'], 'object_id' => (int) $it['id'],
+                'url' => (string) ($it['url'] ?? ''), 'target' => '', 'classes' => '', 'kind' => (string) $g['label'], 'original' => (string) $it['title'],
+            ];
+        }
+        $this->addPick = [];
+        $this->dirty = true;
+    }
+
+    public function addCustom(): void
+    {
+        $title = trim($this->customTitle);
+        $url = trim($this->customUrl);
+        if ($title === '' || $url === '') {
+            Notification::make()->title(__('Enter a name and a link.'))->warning()->send();
+
+            return;
+        }
+        if (! preg_match('~^(https?://|/|#|mailto:|tel:)~i', $url)) {
+            $url = 'https://'.$url;
+        }
+        $this->items[] = ['key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'title' => $title, 'type' => 'custom', 'object' => 'custom', 'object_id' => 0,
+            'url' => $url, 'target' => '', 'classes' => '', 'kind' => __('Custom link'), 'original' => ''];
+        $this->customTitle = $this->customUrl = '';
+        $this->dirty = true;
+    }
+
+    public function save(): void
+    {
+        // depth → parent
+        $stack = [];
+        $out = [];
+        foreach ($this->items as $r) {
+            $d = (int) $r['depth'];
+            $stack = array_slice($stack, 0, $d);
+            $out[] = [
+                'id' => (int) $r['id'], 'key' => $r['key'], 'parent_key' => $d > 0 ? ($stack[$d - 1] ?? null) : null,
+                'title' => $r['title'], 'type' => $r['type'], 'object' => $r['object'], 'object_id' => (int) $r['object_id'],
+                'url' => $r['url'], 'target' => $r['target'] ?? '', 'classes' => $r['classes'] ?? '',
+            ];
+            $stack[$d] = $r['key'];
+        }
+        $r = $this->call('menu.save', ['data' => ['menu_id' => $this->menuId, 'items' => $out]], 60);
+        if (! $r) {
+            return;
+        }
+        $this->apply($r);
+        $this->dirty = false;
+        Notification::make()->title(__('The menu is saved on the website.'))->success()->send();
+    }
+
+    /** Signed call to the plugin (same webhook as the sync) */
+    protected function call(string $event, array $extra = [], int $timeout = 30): ?array
+    {
+        $client = $this->clientId ? ApiClient::find($this->clientId) : null;
+        if (! $client || ! $client->webhook_url) {
+            $this->error = __('No connected WordPress site. Connect it in Settings → Websites (WordPress).');
+
+            return null;
+        }
+        $body = json_encode(['event' => $event] + $extra, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        try {
+            $res = Http::timeout($timeout)->connectTimeout(5)
+                ->withHeaders(['X-TA-Signature' => 'sha256='.hash_hmac('sha256', $body, (string) $client->webhook_secret), 'X-TA-Event' => $event])
+                ->withBody($body, 'application/json')->post($client->webhook_url);
+        } catch (Throwable $e) {
+            $this->error = __('The website did not answer: :e', ['e' => Str::limit($e->getMessage(), 160)]);
+
+            return null;
+        }
+        $j = $res->json();
+        if (! is_array($j) || empty($j['ok'])) {
+            $this->error = ($j['ignored'] ?? null)
+                ? __('Update the SeeInside Travel plugin on the website (version 2.37 or newer) to edit the menu from here.')
+                : __('The website answered with an error: :e', ['e' => Str::limit((string) ($j['error'] ?? $res->status()), 200)]);
+
+            return null;
+        }
+
+        return $j;
+    }
+
+    protected function getViewData(): array
+    {
+        $sources = $this->sources();
+        $g = collect($sources)->firstWhere('key', $this->addGroup);
+        $q = mb_strtolower(trim($this->addSearch));
+        $list = collect($g['items'] ?? [])->filter(fn ($i) => $q === '' || str_contains(mb_strtolower(($i['path'] ?? '').' '.$i['title']), $q))->take(300)->values()->all();
+
+        return ['clients' => $this->clients(), 'group' => $g, 'list' => $list, 'sources' => collect($sources)->map(fn ($s) => ['key' => $s['key'], 'label' => $s['label'], 'n' => count($s['items'] ?? [])])->all()];
+    }
+}
