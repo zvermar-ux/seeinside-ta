@@ -60,6 +60,7 @@ class STA_Menu_Api
                 'classes' => trim(implode(' ', array_filter((array) $it->classes))),
                 'kind' => self::kind_label((string) $it->type, (string) $it->object),
                 'original' => html_entity_decode(self::original_title($it), ENT_QUOTES, 'UTF-8'),
+                'can_auto' => class_exists('STA_Auto_Menu') && STA_Auto_Menu::filter_of($it) !== null,   // "Destinations automatically" possible
             ];
         }
         usort($items, fn ($a, $b) => $a['order'] <=> $b['order']);

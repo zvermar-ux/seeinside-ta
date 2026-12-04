@@ -66,6 +66,16 @@ class STA_Auto_Menu
     public static function filter_of($item): ?array
     {
         $types = array_values(STA_Schema::TYPES);
+        // a page with the tours / apartments / events finder (e.g. "По дестинација" → /organizirani-patuvanja/):
+        // its destinations link back to that page filtered: ?f_dest=malta&f_place=sliema
+        $pid = $item->type === 'post_type' && $item->object === 'page' ? (int) $item->object_id : ($item->type === 'custom' ? url_to_postid((string) $item->url) : 0);
+        if ($pid && ($pt = self::finder_of($pid))) {
+            parse_str((string) wp_parse_url((string) $item->url, PHP_URL_QUERY), $q0);
+
+            return ['types' => [$pt], 'group' => 0, 'group_slug' => '', 'tip' => (string) array_search($pt, STA_Schema::TYPES, true),
+                'zakup' => STA_Finder::contract((string) ($q0['zakup'] ?? '')) ? (string) $q0['zakup'] : '',
+                'base' => remove_query_arg(['f_dest', 'f_place', 'f_page'], (string) $item->url)];
+        }
         if ($item->type === 'taxonomy' && $item->object === 'sta_group') {
             $g = get_term((int) $item->object_id, 'sta_group');
 
@@ -89,6 +99,32 @@ class STA_Auto_Menu
         }
 
         return null;
+    }
+
+    /** The post type a page lists with its finder ([sta_offer_finder] tours / events, [sta_finder] apartments), or null */
+    public static function finder_of(int $pageId): ?string
+    {
+        static $memo = [];
+        if (isset($memo[$pageId])) {
+            return $memo[$pageId] ?: null;
+        }
+        $pt = '';
+        foreach (['aranzmani' => 'sta_tour', 'apartmani' => 'sta_hotel', 'nastani' => 'sta_event'] as $key => $type) {
+            if ((int) (get_option('sta_pages', [])[$key] ?? 0) === $pageId) {
+                $pt = $type;
+            }
+        }
+        if ($pt === '' && get_post_type($pageId) === 'page') {
+            $c = (string) get_post_field('post_content', $pageId).' '.(string) get_post_meta($pageId, '_elementor_data', true);
+            if (preg_match('/\[sta_offer_finder([^\]]*)\]/', $c, $m)) {
+                $pt = preg_match('/type=\\?["\']?event/', $m[1]) ? 'sta_event' : 'sta_tour';
+            } elseif (preg_match('/\[sta_finder\b/', $c)) {
+                $pt = 'sta_hotel';
+            }
+        }
+        $memo[$pageId] = $pt;
+
+        return $pt ?: null;
     }
 
     /** [ [term, children:[term…]] … ] – destinations with offers that pass the filter (cached) */
@@ -189,6 +225,16 @@ class STA_Auto_Menu
 
     public static function link(WP_Term $t, array $f): string
     {
+        if (! empty($f['base'])) {   // the finder page, filtered by this destination / place
+            $q = ['f_dest' => rawurldecode($t->slug)];
+            if ($t->taxonomy === 'sta_place') {
+                $did = (int) get_term_meta($t->term_id, 'sta_destination_id', true);
+                $d = $did ? get_terms(['taxonomy' => 'sta_destination', 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => $did, 'number' => 1]) : [];
+                $q = array_filter(['f_dest' => is_array($d) && isset($d[0]) ? rawurldecode($d[0]->slug) : '', 'f_place' => rawurldecode($t->slug)]);
+            }
+
+            return add_query_arg(array_map('rawurlencode', $q), $f['base']);
+        }
         $url = get_term_link($t);
 
         return is_wp_error($url) ? '#' : add_query_arg(array_filter(['tip' => $f['tip'], 'grupa' => $f['group_slug'], 'zakup' => $f['zakup']]), $url);
@@ -202,7 +248,22 @@ class STA_Auto_Menu
         }
         static $n = 0;
         $out = [];
+        // old fixed destination links under an automatic item (made once, e.g. "По дестинација" › Италија › …) give way to the fresh ones
+        $auto = [];
+        $drop = [];
         foreach ($items as $item) {
+            if (in_array(self::CLS, (array) $item->classes, true)) {
+                $auto[(int) $item->ID] = true;
+            }
+            $p = (int) $item->menu_item_parent;
+            if (($p && (isset($auto[$p]) || isset($drop[$p]))) && preg_match('/[?&](f_dest|f_place)=/', (string) $item->url)) {
+                $drop[(int) $item->ID] = true;
+            }
+        }
+        foreach ($items as $item) {
+            if (isset($drop[(int) $item->ID])) {
+                continue;
+            }
             $out[] = $item;
             if (! in_array(self::CLS, (array) $item->classes, true) || ! ($f = self::filter_of($item))) {
                 continue;
@@ -212,7 +273,9 @@ class STA_Auto_Menu
                 continue;
             }
             $item->classes[] = 'menu-item-has-children';
-            $item->classes[] = 'sta-mega';
+            if (! (int) $item->menu_item_parent) {   // side by side only at the top; deeper: the normal dropdowns
+                $item->classes[] = 'sta-mega';
+            }
             $current = isset($_SERVER['REQUEST_URI']) ? untrailingslashit((string) wp_parse_url(home_url(wp_unslash($_SERVER['REQUEST_URI'])), PHP_URL_PATH)) : '';   // phpcs:ignore
             foreach ($tree as $branch) {
                 $top = self::fake(++$n, (int) $item->ID, self::name($branch['term']), self::link($branch['term'], $f), $branch['children'] ? ['menu-item-has-children', 'sta-mega-col'] : ['sta-mega-col'], $current);

@@ -156,7 +156,7 @@ class WebsiteMenu extends Page
             'title' => (string) $i['title'], 'type' => (string) $i['type'], 'object' => (string) $i['object'], 'object_id' => (int) $i['object_id'],
             'url' => (string) $i['url'], 'target' => (string) ($i['target'] ?? ''), 'classes' => (string) ($i['classes'] ?? ''),
             'kind' => (string) ($i['kind'] ?? ''), 'original' => (string) ($i['original'] ?? ''),
-        ];
+        ] + (isset($i['can_auto']) ? ['can_auto' => (bool) $i['can_auto']] : []);
     }
 
     protected function sourcesKey(): string
@@ -441,6 +441,10 @@ class WebsiteMenu extends Page
 
     public static function canAuto(array $r): bool
     {
+        if (isset($r['can_auto'])) {   // WordPress says (also pages with the tours / apartments finder)
+            return (bool) $r['can_auto'];
+        }
+
         return ($r['type'] === 'taxonomy' && $r['object'] === 'sta_group') || $r['type'] === 'post_type_archive'
             || ($r['type'] === 'custom' && preg_match('~[?&](zakup|tip|grupa)=~', (string) $r['url']));
     }
@@ -501,7 +505,20 @@ class WebsiteMenu extends Page
         $b ??= array_filter([$archive('sta_tour', 'Аранжмани')]);
         if ($b) {
             $b[0]['title'] = 'Аранжмани';
-            array_push($out, ...array_values($b));
+            // "По дестинација": filled by itself (new destinations / places of tours show up), the old fixed links go
+            $b = array_values($b);
+            $keep = [];
+            for ($k = 0; $k < count($b); $k++) {
+                $keep[] = $b[$k];
+                if ($k && preg_match('/по\s*дестинац/u', $norm($b[$k]['title']))) {
+                    $keep[count($keep) - 1]['classes'] = trim(str_replace('sta-auto-dest', '', $b[$k]['classes'] ?? '').' sta-auto-dest');
+                    $d = (int) $b[$k]['depth'];
+                    while (isset($b[$k + 1]) && (int) $b[$k + 1]['depth'] > $d) {
+                        $k++;
+                    }
+                }
+            }
+            array_push($out, ...$keep);
         }
         // Апартмани – fixed rental / on request (the apartments page has the filters on the left)
         $b = $take('/апартман|сместув/u', '/барање/u');
