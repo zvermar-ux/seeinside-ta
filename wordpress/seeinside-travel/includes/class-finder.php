@@ -50,7 +50,7 @@ class STA_Finder
                 'transport' => ! empty($d['transport']) || ! empty($d['has_transport']),
                 'stars' => (int) ($d['stars'] ?? 0), 'boards' => $boards,
                 'price' => $price !== null ? (float) $price : null, 'promo' => ! empty($d['promotions']['last_minute']) || ! empty($d['promotions']['first_minute']),
-                'date' => get_post_field('post_date', $id),
+                'date' => get_post_field('post_date', $id), 'order' => (int) get_post_field('menu_order', $id),
                 // for the name search: the name plus destination, place, group and type names, in Latin letters
                 'hay' => self::norm(implode(' ', array_merge([get_the_title($id)], self::names($id, 'sta_destination'), self::names($id, 'sta_place'), self::names($id, 'sta_group'), self::names($id, 'sta_hotel_type')))),
             ];
@@ -203,7 +203,8 @@ class STA_Finder
             'price' => fn ($a, $b) => ($a['price'] ?? PHP_INT_MAX) <=> ($b['price'] ?? PHP_INT_MAX),
             'beach' => fn ($a, $b) => ($a['beach'] ?? PHP_INT_MAX) <=> ($b['beach'] ?? PHP_INT_MAX),
             'stars' => fn ($a, $b) => $b['stars'] <=> $a['stars'],
-            default => fn ($a, $b) => [(int) ! $a['promo'], $b['date']] <=> [(int) ! $b['promo'], $a['date']],
+            // "Recommended": the order set in SeeInside (Order on the website), then the newest
+            default => fn ($a, $b) => [$a['order'] ?? 10000, $b['date']] <=> [$b['order'] ?? 10000, $a['date']],
         });
         $per = max(3, (int) $atts['per_page']);
         // with dates: every result on one page – the free ones are found in the browser

@@ -204,8 +204,8 @@ class STA_Items
             case 'departure':
                 $args += ['meta_key' => '_sta_date', 'orderby' => 'meta_value', 'order' => $order ?: 'ASC'];
                 break;
-            case 'title':
-                $args += ['orderby' => 'title', 'order' => $order ?: 'ASC'];
+            case 'title':   // the order set in SeeInside first (visas: "Order on the website"), then A–Z
+                $args += ['orderby' => ['menu_order' => 'ASC', 'title' => $order ?: 'ASC']];
                 break;
             case 'random':
                 $args['orderby'] = 'rand';
@@ -213,8 +213,8 @@ class STA_Items
             case 'menu':
                 $args += ['orderby' => ['menu_order' => 'ASC', 'date' => 'DESC']];
                 break;
-            default:
-                $args += ['orderby' => 'date', 'order' => $order ?: 'DESC'];
+            default:   // the order set in SeeInside first (apartments: "Order on the website"), then the newest
+                $args += ['orderby' => ['menu_order' => 'ASC', 'date' => $order ?: 'DESC']];
         }
     }
 
@@ -236,6 +236,10 @@ class STA_Items
         }
         if (($q['orderby'] ?? '') === 'random') {
             shuffle($terms);
+        } elseif (empty($q['ids']) && ($q['orderby'] ?? '') !== 'count') {
+            // the order set in SeeInside (destinations, places, groups: drag in the app), then A–Z
+            $ord = fn ($t) => (int) get_term_meta($t->term_id, 'sta_order', true) ?: 10000;
+            usort($terms, fn ($a, $b) => [$ord($a), $a->name] <=> [$ord($b), $b->name]);
         }
 
         return self::paged(array_map(fn ($t) => self::from_term($t, $source), $terms), $limit, $page);

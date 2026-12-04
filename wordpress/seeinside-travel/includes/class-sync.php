@@ -292,6 +292,8 @@ class STA_Sync
             'post_name' => sanitize_title($d['slug']),
             'post_content' => wp_kses_post($map['content'] ?? ''),
             'post_excerpt' => wp_strip_all_tags($map['excerpt'] ?? ''),
+            // "Order on the website" from SeeInside – every list follows it (empty = after the ordered ones)
+            'menu_order' => isset($d['web_order']) && (int) $d['web_order'] > 0 ? (int) $d['web_order'] : 10000,
         ];
 
         // don't let our own update trigger other syncs or revisions
@@ -673,12 +675,19 @@ class STA_Sync
                     if ($tax === 'sta_place') {
                         update_term_meta($termId, 'sta_destination_id', (int) ($g['destination_id'] ?? 0));
                     }
+                    update_term_meta($termId, 'sta_order', (int) ($g['sort_order'] ?? 0));   // order set in SeeInside (lists, sliders, menus)
                     update_term_meta($termId, 'sta_image', $g['image'] ?? '');
                     $att = ! empty($g['image']) ? self::attach($g['image']) : null;   // local copy when available
                     if ($att) {
                         update_term_meta($termId, 'sta_image', wp_get_attachment_image_url($att, 'large'));
                     }
                 }
+            }
+        }
+        foreach ((array) ($body['enums']['tour_types'] ?? []) as $i => $e) {   // tour types: in the order of SeeInside
+            $tt = get_term_by('slug', sanitize_title((string) ($e['value'] ?? '')), 'sta_tour_type');
+            if ($tt) {
+                update_term_meta($tt->term_id, 'sta_order', $i + 1);
             }
         }
         update_option('sta_meta', [

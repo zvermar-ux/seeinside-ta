@@ -326,6 +326,7 @@ Tables\Filters\SelectFilter::make('place_id')->label(__('Place'))->searchable()
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ])
+            ->reorderable('sort_order')   // drag = the order on the website
             ->defaultSort('sort_order')
             ->striped();
     }

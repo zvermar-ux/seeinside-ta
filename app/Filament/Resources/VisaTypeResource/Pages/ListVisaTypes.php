@@ -8,6 +8,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListVisaTypes extends ListRecords
 {
+    use \App\Filament\Concerns\PushesOrderToWebsite;
+
     protected static string $resource = VisaTypeResource::class;
 
     protected function getHeaderActions(): array

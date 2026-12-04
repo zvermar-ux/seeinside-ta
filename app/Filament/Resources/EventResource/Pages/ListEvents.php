@@ -8,6 +8,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListEvents extends ListRecords
 {
+    use \App\Filament\Concerns\PushesOrderToWebsite;
+
     protected static string $resource = EventResource::class;
 
     protected function getHeaderActions(): array

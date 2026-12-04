@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListTours extends ListRecords
 {
+    use \App\Filament\Concerns\PushesOrderToWebsite;
+
     protected static string $resource = TourResource::class;
 
     protected function getHeaderActions(): array

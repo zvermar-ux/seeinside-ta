@@ -16,6 +16,7 @@ class STA_Offers
     public static function init(): void
     {
         add_action('init', [self::class, 'register']);
+        add_action('admin_menu', fn () => add_submenu_page('seeinside-travel', __('Client offers', 'seeinside-travel'), __('Client offers', 'seeinside-travel'), 'edit_posts', 'edit.php?post_type='.self::PT), 30);
         add_action('wp_footer', [self::class, 'staff_ui'], 30);
         add_action('wp_footer', [self::class, 'client_banner'], 31);
         add_action('template_redirect', [self::class, 'open_link'], 2);
@@ -30,7 +31,7 @@ class STA_Offers
     {
         register_post_type(self::PT, [
             'labels' => ['name' => __('Client offers', 'seeinside-travel'), 'singular_name' => __('Client offer', 'seeinside-travel'), 'menu_name' => __('Client offers', 'seeinside-travel')],
-            'public' => false, 'show_ui' => true, 'show_in_menu' => 'seeinside-travel', 'supports' => ['title', 'author'],
+            'public' => false, 'show_ui' => true, 'show_in_menu' => false,   // linked under SeeInside Travel below (as the last item, not the first) 'supports' => ['title', 'author'],
             'capability_type' => 'post', 'capabilities' => ['create_posts' => 'do_not_allow'], 'map_meta_cap' => true,
         ]);
     }

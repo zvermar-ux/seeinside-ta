@@ -68,6 +68,7 @@ class CatalogPresenter
 
         return [
             'type' => 'tour',
+            'web_order' => (int) $t->sort_order,   // "Order on the website": every list on the website follows it
             'id' => $t->id,
             'slug' => $t->slug,
             'title' => $t->trAll('title'),
@@ -181,6 +182,7 @@ class CatalogPresenter
     {
         return [
             'type' => 'event',
+            'web_order' => (int) $e->sort_order,   // "Order on the website": every list on the website follows it
             'id' => $e->id,
             'slug' => $e->slug,
             'title' => $e->trAll('title'),
@@ -235,6 +237,7 @@ class CatalogPresenter
     {
         return [
             'type' => 'accommodation',
+            'web_order' => (int) $a->sort_order,   // "Order on the website": every list on the website follows it
             'id' => $a->id,
             'slug' => $a->slug,
             'name' => $a->name,
@@ -360,6 +363,7 @@ class CatalogPresenter
 
         return [
             'type' => 'custom',
+            'web_order' => (int) $r->sort_order,   // "Order on the website": every list on the website follows it
             'record_type' => $r->recordType ? static::recordType($r->recordType) : null,
             'id' => $r->id,
             'slug' => $r->slug,
@@ -394,6 +398,7 @@ class CatalogPresenter
     {
         return [
             'type' => 'visa',
+            'web_order' => (int) $v->sort_order,   // "Order on the website": every list on the website follows it
             'id' => $v->id,
             'slug' => $v->slug,
             'country' => $v->country,

@@ -2260,5 +2260,7 @@
     "Add to menu": "Додај во менито",
     "Search…": "Барај…",
     "Add selected": "Додај ги избраните",
-    "Name in the menu": "Име во менито"
+    "Name in the menu": "Име во менито",
+    "Order on the website": "Редослед на веб",
+    "1 = first in every list on the website. 0 = after the numbered ones. In the list of offers the order can also be changed by dragging (\"Reorder\").": "1 = прв во секоја листа на сајтот. 0 = по нумерираните. Во листата на понуди редоследот може да се менува и со влечење („Подреди“)."
 }

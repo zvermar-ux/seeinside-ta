@@ -78,6 +78,7 @@ class STA_Offer_Finder
                 'months' => array_values(array_unique($months)), 'next' => $it['date_from'] ?: '9999-12-31',
                 'transport' => (string) $it['transport'], 'days' => (int) ($d['duration']['days'] ?? 0),
                 'price' => $it['price'] !== null ? (float) $it['price'] : null,
+                'order' => (int) get_post_field('menu_order', $id),
                 'promo' => ! empty($d['promotions']['last_minute']) || ! empty($d['promotions']['first_minute']) || ! empty($it['old_price']),
                 'date' => get_post_field('post_date', $id),
             ];
@@ -179,7 +180,7 @@ class STA_Offer_Finder
             'price' => fn ($a, $b) => ($a['price'] ?? PHP_INT_MAX) <=> ($b['price'] ?? PHP_INT_MAX),
             'date' => fn ($a, $b) => $a['next'] <=> $b['next'],
             'new' => fn ($a, $b) => $b['date'] <=> $a['date'],
-            default => fn ($a, $b) => [(int) ! $a['promo'], $a['next']] <=> [(int) ! $b['promo'], $b['next']],
+            default => fn ($a, $b) => [$a['order'] ?? 10000, (int) ! $a['promo'], $a['next']] <=> [$b['order'] ?? 10000, (int) ! $b['promo'], $b['next']],
         });
         $per = max(3, (int) $atts['per_page']);
         $page = max(1, (int) self::g('f_page', 1));

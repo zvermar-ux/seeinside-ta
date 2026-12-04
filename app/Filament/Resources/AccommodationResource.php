@@ -294,6 +294,7 @@ Tables\Filters\SelectFilter::make('place_id')->label(__('Place'))->searchable()
                     ->url(fn (Accommodation $record) => \App\Filament\Pages\AvailabilityCalendar::getUrl(['accommodation' => $record->id])),
             ])
             ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])])
+            ->reorderable('sort_order')   // drag = the order on the website
             ->defaultSort('name');
     }
 

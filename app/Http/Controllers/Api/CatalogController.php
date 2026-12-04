@@ -74,7 +74,7 @@ class CatalogController extends Controller
             'payment' => \App\Services\Payments\PaymentPolicy::meta($agency),
             // hotels from booking systems (live prices) – the website shows a hotel search when this is on
             'hotels' => ['enabled' => \App\Services\Hotels\HotelService::enabled($agency->id), 'destinations' => \App\Services\Hotels\HotelService::destinations($agency->id), 'cover' => \App\Services\Hotels\HotelService::cover($agency->id)],
-            'destinations' => $groups->where('type', GroupType::Destination)->map(fn ($g) => P::group($g) + ['parent_id' => $g->parent_id, 'image' => P::url($g->image)])->values(),
+            'destinations' => $groups->where('type', GroupType::Destination)->map(fn ($g) => P::group($g) + ['parent_id' => $g->parent_id, 'image' => P::url($g->image), 'sort_order' => (int) $g->sort_order])->values(),
             'places' => $groups->where('type', GroupType::Place)->map(function ($g) use ($groups) {
                 $parent = $g->parent_id ? $groups->firstWhere('id', $g->parent_id) : null;
 
@@ -82,9 +82,10 @@ class CatalogController extends Controller
                     'parent_id' => $parent && $parent->type === GroupType::Place ? $parent->id : null,
                     'destination_id' => $g->destinationOfPlace()?->id,
                     'image' => P::url($g->image),
+                    'sort_order' => (int) $g->sort_order,
                 ];
             })->values(),
-            'groups' => $groups->where('type', GroupType::Group)->map(fn ($g) => P::group($g) + ['parent_id' => $g->parent_id, 'image' => P::url($g->image)])->values(),
+            'groups' => $groups->where('type', GroupType::Group)->map(fn ($g) => P::group($g) + ['parent_id' => $g->parent_id, 'image' => P::url($g->image), 'sort_order' => (int) $g->sort_order])->values(),
             'departure_places' => DeparturePlace::withoutGlobalScopes()->where('agency_id', $agency->id)->where('is_active', true)->orderBy('sort_order')->get()
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->trAll('name'), 'meeting_point' => $p->meeting_point])->values(),
             'airlines' => Airline::where('is_active', true)->orderBy('name')->get(['id', 'name', 'iata_code', 'is_low_cost']),

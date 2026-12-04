@@ -213,6 +213,7 @@ class VisaTypeResource extends Resource
             ])
             ->filters([AgencyField::filter(), Tables\Filters\SelectFilter::make('category')->label(__('Visa type'))->options(VisaCategory::class)])
             ->actions([Tables\Actions\EditAction::make(), Duplicate::action(fn (VisaType $from, VisaType $to) => Duplicate::media($from, $to))])
+            ->reorderable('sort_order')   // drag = the order on the website
             ->defaultSort('country');
     }
 

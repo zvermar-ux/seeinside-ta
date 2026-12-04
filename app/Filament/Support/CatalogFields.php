@@ -116,7 +116,7 @@ class CatalogFields
                 Forms\Components\Toggle::make('is_active')->label(__('Active on website'))->default(true),
                 Forms\Components\Toggle::make('is_featured')->label(__('Featured')),
                 $withBooking ? Forms\Components\Toggle::make('booking_enabled')->label(__('Online booking form'))->default(true) : null,
-                Forms\Components\TextInput::make('sort_order')->label(__('Order'))->numeric()->default(0),
+                Forms\Components\TextInput::make('sort_order')->label(__('Order on the website'))->helperText(__('1 = first in every list on the website. 0 = after the numbered ones. In the list of offers the order can also be changed by dragging ("Reorder").'))->numeric()->default(0),
                 Forms\Components\TextInput::make('slug')->label(__('URL (slug)'))->helperText(__('Created automatically from the title.'))->maxLength(255),
             ])));
     }

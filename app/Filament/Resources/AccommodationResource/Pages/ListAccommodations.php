@@ -8,6 +8,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListAccommodations extends ListRecords
 {
+    use \App\Filament\Concerns\PushesOrderToWebsite;
+
     protected static string $resource = AccommodationResource::class;
 
     protected function getHeaderActions(): array
