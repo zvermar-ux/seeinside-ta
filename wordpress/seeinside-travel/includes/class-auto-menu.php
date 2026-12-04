@@ -291,6 +291,7 @@ class STA_Auto_Menu
         }
         static $n = 0;
         $out = [];
+        $tail = [];   // the added items go after the item's own links (the theme orders sub-items as listed)
         // old fixed destination links under an automatic item (made once, e.g. "По дестинација" › Италија › …) give way to the fresh ones
         $auto = [];
         $drop = [];
@@ -328,26 +329,33 @@ class STA_Auto_Menu
                 continue;
             }
             $item->classes[] = 'menu-item-has-children';
-            if (! (int) $item->menu_item_parent) {   // side by side only at the top; deeper: the normal dropdowns
+            // the theme's normal dropdowns (country › its places on hover); side by side only when switched on
+            $mega = (get_option('sta_settings', [])['menu_mega'] ?? '0') === '1';
+            if ($mega && ! (int) $item->menu_item_parent) {
                 $item->classes[] = 'sta-mega';
             }
-            if ($own[(int) $item->ID] ?? false) {   // own links above: "По дестинација" before the countries
-                $out[] = self::fake(++$n, (int) $item->ID, __('By destination', 'seeinside-travel'), (string) $item->url, ['sta-mega-head'], '');
+            $under = (int) $item->ID;
+            if ($own[(int) $item->ID] ?? false) {   // own links (Фиксен закуп …): the countries go under "По дестинација", like Аранжмани
+                $head = self::fake(++$n, (int) $item->ID, __('By destination', 'seeinside-travel'), (string) $item->url, $mega ? ['sta-mega-head'] : ['menu-item-has-children'], '');
+                $tail[] = $head;
+                if (! $mega) {
+                    $under = (int) $head->ID;
+                }
             }
             $current = isset($_SERVER['REQUEST_URI']) ? untrailingslashit((string) wp_parse_url(home_url(wp_unslash($_SERVER['REQUEST_URI'])), PHP_URL_PATH)) : '';   // phpcs:ignore
             foreach ($tree as $branch) {
                 $has = $branch['has'] ?? null;
                 // a destination without offers of the group (only chosen for the menu): its page with all its offers
                 $lf = fn (WP_Term $t) => $has !== null && ! isset($has[$t->term_id]) ? ['group_slug' => ''] + $f : $f;
-                $top = self::fake(++$n, (int) $item->ID, self::name($branch['term']), self::link($branch['term'], $lf($branch['term'])), $branch['children'] ? ['menu-item-has-children', 'sta-mega-col'] : ['sta-mega-col'], $current);
-                $out[] = $top;
+                $top = self::fake(++$n, $under, self::name($branch['term']), self::link($branch['term'], $lf($branch['term'])), $branch['children'] ? ['menu-item-has-children', 'sta-mega-col'] : ['sta-mega-col'], $current);
+                $tail[] = $top;
                 foreach ($branch['children'] as $c) {
-                    $out[] = self::fake(++$n, (int) $top->ID, self::name($c), self::link($c, $lf($c)), [], $current);
+                    $tail[] = self::fake(++$n, (int) $top->ID, self::name($c), self::link($c, $lf($c)), [], $current);
                 }
             }
         }
 
-        return $out;
+        return array_merge($out, $tail);
     }
 
     protected static function name(WP_Term $t): string
