@@ -173,7 +173,7 @@ class EventResource extends Resource
             ])
             ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])])
             ->reorderable('sort_order')   // drag = the order on the website
-            ->defaultSort('starts_at');
+            ->defaultSort(fn ($query) => $query->orderBy('sort_order')->orderBy('starts_at'));
     }
 
     public static function getRelations(): array

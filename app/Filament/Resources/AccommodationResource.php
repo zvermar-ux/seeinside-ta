@@ -307,7 +307,8 @@ Tables\Filters\SelectFilter::make('place_id')->label(__('Place'))->searchable()
             ])
             ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])])
             ->reorderable('sort_order')   // drag = the order on the website
-            ->defaultSort('name');
+            // shown in the order of the website (as dragged), then by name
+            ->defaultSort(fn ($query) => $query->orderBy('sort_order')->orderBy('name'));
     }
 
     public static function getRelations(): array
