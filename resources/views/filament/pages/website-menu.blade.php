@@ -52,6 +52,7 @@
             </select>
         @endif
         <x-filament::button color="gray" icon="heroicon-o-arrow-path" wire:click="load" onclick="if ({{ $dirty ? 'true' : 'false' }} && !confirm(@js(__('Unsaved changes will be lost. Load the menu from the website again?')))) { event.stopImmediatePropagation(); return false; }">{{ __('Load from website') }}</x-filament::button>
+        <x-filament::button color="gray" icon="heroicon-o-sparkles" wire:click="applyPlan" wire:confirm="{{ __('Arrange the menu as: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Nothing is saved until you click „Save to website“.') }}">{{ __('Arrange as the plan') }}</x-filament::button>
         <x-filament::button icon="heroicon-o-cloud-arrow-up" wire:click="save" :disabled="! $menuId">{{ __('Save to website') }}</x-filament::button>
         @if ($dirty)<span class="wm-dirty">● {{ __('Unsaved changes') }}</span>@endif
         @if ($siteUrl)<a href="{{ $siteUrl }}" target="_blank" style="font-size:.85rem;color:rgb(var(--primary-600))">{{ __('Open website') }} ↗</a>@endif

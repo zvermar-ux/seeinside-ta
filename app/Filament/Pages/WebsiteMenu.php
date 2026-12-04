@@ -400,6 +400,137 @@ class WebsiteMenu extends Page
             || ($r['type'] === 'custom' && preg_match('~[?&](zakup|tip|grupa)=~', (string) $r['url']));
     }
 
+    /**
+     * The menu as in the agency's plan: Аранжмани · Апартмани (fixed rental / on request) · Лето 2027 (auto destinations)
+     * · Зима 26/27 (auto destinations) · Хотели · Настани · Визи (every visa) · Авиобилети · First Minute.
+     * Items that exist are kept (with their sub-items); only built here – "Save to website" puts it on the website.
+     */
+    public function applyPlan(): void
+    {
+        $sources = collect($this->sources());
+        $src = fn (string $key) => collect($sources->firstWhere('key', $key)['items'] ?? []);
+        $norm = fn ($t) => mb_strtolower(trim((string) $t));
+        // existing top items with their sub-items
+        $blocks = [];
+        foreach ($this->items as $i => $r) {
+            if ((int) $r['depth'] === 0) {
+                $blocks[] = array_slice($this->items, $i, $this->block($i));
+            }
+        }
+        $used = [];
+        $take = function (string $re, ?string $not = null) use (&$blocks, &$used, $norm) {
+            foreach ($blocks as $bi => $b) {
+                $t = $norm($b[0]['title']);
+                if (! isset($used[$bi]) && preg_match($re, $t) && (! $not || ! preg_match($not, $t))) {
+                    $used[$bi] = true;
+
+                    return $b;
+                }
+            }
+
+            return null;
+        };
+        $new = fn (array $r) => ['key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'target' => '', 'classes' => '', 'original' => $r['title'], 'object_id' => 0, 'url' => ''] + $r;
+        $archive = function (string $pt, string $title) use ($src, $new) {
+            $a = $src('archives')->first(fn ($x) => ($x['object'] ?? '') === $pt && ($x['type'] ?? '') !== 'custom');
+
+            return $a ? $new(['title' => $title, 'type' => 'post_type_archive', 'object' => $pt, 'url' => (string) ($a['url'] ?? ''), 'kind' => __('List')]) : null;
+        };
+        $page = function (string $re) use ($src, $new, $norm) {
+            $p = $src('page')->first(fn ($x) => preg_match($re, $norm($x['title'])));
+
+            return $p ? $new(['title' => $p['title'], 'type' => 'post_type', 'object' => 'page', 'object_id' => (int) $p['id'], 'url' => (string) ($p['url'] ?? ''), 'kind' => __('Pages')]) : null;
+        };
+        $group = function (string $re, string $title) use ($src, $new, $norm) {
+            $g = $src('sta_group')->first(fn ($x) => preg_match($re, $norm($x['title'])));
+
+            return $g ? $new(['title' => $title ?: $g['title'], 'type' => 'taxonomy', 'object' => 'sta_group', 'object_id' => (int) $g['id'], 'url' => (string) ($g['url'] ?? ''), 'kind' => __('Group'), 'classes' => 'sta-auto-dest']) : null;
+        };
+        $child = fn (array $r) => ['depth' => 1] + $r;
+        $out = [];
+        $missing = [];
+
+        // Аранжмани – as they are (the programs under it stay)
+        $b = $take('/аранжман|организиран|тури/u');
+        $b ??= array_filter([$archive('sta_tour', 'Аранжмани')]);
+        if ($b) {
+            $b[0]['title'] = 'Аранжмани';
+            array_push($out, ...array_values($b));
+        }
+        // Апартмани – fixed rental / on request (the apartments page has the filters on the left)
+        $b = $take('/апартман|сместув/u', '/барање/u');
+        $top = $b[0] ?? $archive('sta_hotel', 'Апартмани');
+        if ($top) {
+            $top['title'] = 'Апартмани';
+            $top['depth'] = 0;
+            $out[] = $top;
+            foreach ($src('archives')->filter(fn ($x) => ($x['type'] ?? '') === 'custom' && ($x['object'] ?? '') === 'sta_hotel') as $x) {
+                $out[] = $child($new(['title' => $x['title'], 'type' => 'custom', 'object' => 'custom', 'url' => (string) $x['url'], 'kind' => __('Custom link')]));
+            }
+        }
+        // Лето / Зима – the destinations with offers fill in by themselves
+        foreach ([['/лето|летување|summer/u', 'Лето 2027'], ['/зима|зимување|winter/u', 'Зима 26/27']] as [$re, $title]) {
+            $b = $take($re);
+            if ($b) {
+                $b[0]['classes'] = trim(($b[0]['classes'] ?? '').' sta-auto-dest');
+                $out[] = $b[0];   // its old sub-items are replaced by the automatic destinations
+            } elseif ($g = $group($re, $title)) {
+                $out[] = $g;
+            } else {
+                $missing[] = $title;
+            }
+        }
+        // Хотели (from the booking system), Настани
+        $b = $take('/хотел/u', '/апартман/u') ?? array_filter([$page('/хотел/u')]);
+        $this->pushOr($out, $b, $missing, 'Хотели');
+        $b = $take('/настан/u') ?? array_filter([$archive('sta_event', 'Настани')]);
+        $this->pushOr($out, $b, $missing, 'Настани');
+        // Визи – every visa under it, in the order of the app
+        $b = $take('/виз/u');
+        $top = $b[0] ?? $archive('sta_visa', 'Визи');
+        if ($top) {
+            $top['depth'] = 0;
+            $out[] = $top;
+            $have = collect(array_slice($b ?? [], 1))->pluck('object_id')->map(fn ($v) => (int) $v)->all();
+            foreach (array_slice($b ?? [], 1) as $r) {
+                $out[] = $r;
+            }
+            foreach ($src('sta_visa') as $v) {
+                if (! in_array((int) $v['id'], $have, true)) {
+                    $t = trim(preg_replace('/^визи\s+/iu', '', preg_replace('/\s*[–:-].*$/u', '', (string) $v['title'])));
+                    $out[] = $child($new(['title' => $t ?: $v['title'], 'type' => 'post_type', 'object' => 'sta_visa', 'object_id' => (int) $v['id'], 'url' => (string) ($v['url'] ?? ''), 'kind' => __('Visa')]));
+                }
+            }
+        }
+        // Авиобилети, First Minute
+        $b = $take('/авио|билет|flight|летов/u') ?? array_filter([$page('/авио|билет/u')]);
+        $this->pushOr($out, $b, $missing, 'Авиобилети');
+        $b = $take('/first/u') ?? array_filter([$page('/first/u')]);
+        $this->pushOr($out, $b, $missing, 'First Minute');
+        // everything else stays at the end (remove what is not needed)
+        foreach ($blocks as $bi => $b) {
+            if (! isset($used[$bi])) {
+                array_push($out, ...$b);
+            }
+        }
+        $this->items = array_values($out);
+        $this->normalize();
+        $this->dirty = true;
+        Notification::make()
+            ->title(__('The menu is arranged – check it and click "Save to website".'))
+            ->body($missing ? __('Not found (make it in the app / WordPress first): :list', ['list' => implode(', ', $missing)]) : null)
+            ->{$missing ? 'warning' : 'success'}()->persistent()->send();
+    }
+
+    protected function pushOr(array &$out, ?array $rows, array &$missing, string $name): void
+    {
+        if ($rows) {
+            array_push($out, ...array_values($rows));
+        } else {
+            $missing[] = $name;
+        }
+    }
+
     public function addCustom(): void
     {
         $title = trim($this->customTitle);
