@@ -36,6 +36,8 @@ class STA_Auto_Menu
             // under the whole menu, centred and never out of the screen
             .'.main-menu ul li.sta-mega>ul.sub-menu{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 18px;width:max-content;max-width:min(1040px,94vw);padding:20px 22px;left:50%;right:auto;top:100%;transform:translateX(-50%) scaleY(0)}'
             .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-col{order:2}'
+            .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-head{order:1;flex:0 0 100%;width:100%!important;margin:10px 0 2px;padding:10px 4px 0!important;border-top:1px solid rgba(0,0,0,.08)}'
+            .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-head>a{color:var(--theme-color,#0d9fd8)!important;pointer-events:none}'
             .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-link{order:0;flex:0 0 100%;width:100%!important;padding:0 4px!important;margin:0}'
                         .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-link>a{color:var(--theme-color,#0d9fd8)!important}'
             
@@ -100,11 +102,28 @@ class STA_Auto_Menu
                 return ['types' => [$pt], 'group' => 0, 'group_slug' => '', 'tip' => $kind, 'zakup' => STA_Finder::contract((string) ($q['zakup'] ?? '')) ? (string) $q['zakup'] : ''];
             }
         }
+        // a link to a group page (/grupa/zima-2026-2027/) – same as the group itself
+        if ($path !== '' && ($g = self::group_of_path($path))) {
+            return ['types' => $types, 'group' => $g->term_id, 'group_slug' => rawurldecode($g->slug), 'tip' => '', 'zakup' => ''];
+        }
         if (! empty($q['grupa']) && ($g = get_term_by('slug', sanitize_title((string) $q['grupa']), 'sta_group'))) {
             return ['types' => $types, 'group' => $g->term_id, 'group_slug' => rawurldecode($g->slug), 'tip' => '', 'zakup' => ''];
         }
 
         return null;
+    }
+
+    /** The group whose page has this address, or null */
+    public static function group_of_path(string $path): ?WP_Term
+    {
+        $slug = sanitize_title(rawurldecode((string) basename($path)));
+        $g = $slug !== '' ? get_term_by('slug', $slug, 'sta_group') : null;
+        if (! $g instanceof WP_Term) {
+            return null;
+        }
+        $link = get_term_link($g);
+
+        return ! is_wp_error($link) && untrailingslashit((string) wp_parse_url($link, PHP_URL_PATH)) === $path ? $g : null;
     }
 
     /** The post type a page lists with its finder ([sta_offer_finder] tours / events, [sta_finder] apartments), or null */
@@ -259,10 +278,12 @@ class STA_Auto_Menu
         // old fixed destination links under an automatic item (made once, e.g. "По дестинација" › Италија › …) give way to the fresh ones
         $auto = [];
         $drop = [];
+        $own = [];
         foreach ($items as $item) {
             // a group with destinations chosen in SeeInside ("Destinations in the website menu") is automatic by itself
-            if (! in_array(self::CLS, (array) $item->classes, true) && $item->type === 'taxonomy' && $item->object === 'sta_group'
-                && array_filter((array) get_term_meta((int) $item->object_id, 'sta_menu_dest', true))) {
+            $gid = $item->type === 'taxonomy' && $item->object === 'sta_group' ? (int) $item->object_id
+                : ($item->type === 'custom' && ($g = self::group_of_path(untrailingslashit((string) wp_parse_url((string) $item->url, PHP_URL_PATH)))) ? $g->term_id : 0);
+            if (! in_array(self::CLS, (array) $item->classes, true) && $gid && array_filter((array) get_term_meta($gid, 'sta_menu_dest', true))) {
                 $item->classes = array_merge((array) $item->classes, [self::CLS]);
             }
             if (in_array(self::CLS, (array) $item->classes, true)) {
@@ -271,6 +292,8 @@ class STA_Auto_Menu
             $p = (int) $item->menu_item_parent;
             if (($p && (isset($auto[$p]) || isset($drop[$p]))) && preg_match('/[?&](f_dest|f_place)=/', (string) $item->url)) {
                 $drop[(int) $item->ID] = true;
+            } elseif ($p && isset($auto[$p])) {
+                $own[$p] = true;
             }
         }
         foreach ($items as $item) {
@@ -291,6 +314,9 @@ class STA_Auto_Menu
             $item->classes[] = 'menu-item-has-children';
             if (! (int) $item->menu_item_parent) {   // side by side only at the top; deeper: the normal dropdowns
                 $item->classes[] = 'sta-mega';
+            }
+            if ($own[(int) $item->ID] ?? false) {   // own links above: "По дестинација" before the countries
+                $out[] = self::fake(++$n, (int) $item->ID, __('By destination', 'seeinside-travel'), (string) $item->url, ['sta-mega-head'], '');
             }
             $current = isset($_SERVER['REQUEST_URI']) ? untrailingslashit((string) wp_parse_url(home_url(wp_unslash($_SERVER['REQUEST_URI'])), PHP_URL_PATH)) : '';   // phpcs:ignore
             foreach ($tree as $branch) {
