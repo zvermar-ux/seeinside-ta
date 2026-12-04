@@ -2,9 +2,10 @@
     <style>
         .wm-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:1.25rem;align-items:start}
         @media (max-width:1100px){.wm-grid{grid-template-columns:1fr}}
-        .wm-row{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border:1px solid rgb(var(--gray-200));border-radius:.6rem;background:#fff;margin-bottom:.35rem}
+        .wm-row{display:flex;align-items:center;gap:.4rem;padding:.35rem .5rem;border:1px solid rgb(var(--gray-300));border-radius:.35rem;background:rgb(var(--gray-50));margin-bottom:.4rem;max-width:560px}
+        .wm-row:hover{border-color:rgb(var(--gray-400));background:#fff}
         .dark .wm-row{background:rgb(var(--gray-900));border-color:rgb(var(--gray-700))}
-        .wm-row input.wm-title{flex:1;min-width:0;border:1px solid transparent;border-radius:.4rem;padding:.3rem .45rem;font-weight:600;background:transparent}
+        .wm-row input.wm-title{flex:1;font-size:.9rem;min-width:0;border:1px solid transparent;border-radius:.4rem;padding:.3rem .45rem;font-weight:600;background:transparent}
         .wm-row input.wm-title:hover,.wm-row input.wm-title:focus{border-color:rgb(var(--gray-300));background:rgb(var(--gray-50))}
         .dark .wm-row input.wm-title:focus{background:rgb(var(--gray-800))}
         .wm-kind{font-size:.72rem;color:rgb(var(--gray-500));white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
@@ -23,7 +24,8 @@
         select.wm-in{background-repeat:no-repeat!important;background-position:right .55rem center!important;background-size:1.1em!important;padding-right:2.1rem}
         .dark .wm-in{border-color:rgb(var(--gray-600))}
         .wm-row{position:relative;cursor:grab}
-        .wm-row.is-sub{border-left:3px solid rgb(var(--primary-300))}
+        .wm-row.is-sub{background:#fff}
+        .wm-row[data-d="0"]{border-left:3px solid rgb(var(--primary-500))}
         .wm-fold{width:24px;height:24px;display:grid;place-items:center;border-radius:.35rem;color:rgb(var(--gray-500));flex:none}
         .wm-fold:hover{background:rgb(var(--gray-100))}
         .wm-fold.is-leaf{visibility:hidden}
@@ -70,24 +72,24 @@
             <p style="color:rgb(var(--gray-500));font-size:.8rem;margin:-.3rem 0 .6rem">{{ __('Drag an item by its handle: up / down to order it, a bit to the right to put it under the item above (sub-item), to the left to take it out.') }}</p>
             <div x-data="{
                     drag: null, over: null, where: 'after', depth: 0,
-                    folded: (() => { try { return JSON.parse(localStorage.getItem('wm-folded') || 'null'); } catch (e) { return null; } })() ?? (@js(count($items) > 40) ? @js(collect($tree)->filter(fn ($t) => $t['kids'] > 0)->keys()->values()) : []),
+                    folded: (() => { try { return JSON.parse(localStorage.getItem('wm-folded2') || 'null'); } catch (e) { return null; } })() ?? [],
                     isFolded(k) { return this.folded.includes(k); },
                     hidden(anc) { return anc.some(k => this.folded.includes(k)); },
                     fold(k) { this.folded = this.isFolded(k) ? this.folded.filter(x => x !== k) : [...this.folded, k]; this.keep(); },
                     foldAll(on) { this.folded = on ? @js(collect($tree)->filter(fn ($t) => $t['kids'] > 0)->keys()->values()) : []; this.keep(); },
-                    keep() { try { localStorage.setItem('wm-folded', JSON.stringify(this.folded)); } catch (e) {} },
+                    keep() { try { localStorage.setItem('wm-folded2', JSON.stringify(this.folded)); } catch (e) {} },
                     start(e, key) { this.drag = key; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', key); },
                     move(e, key, d) {
                         if (! this.drag) return;
                         e.preventDefault();
                         const r = e.currentTarget.getBoundingClientRect(), left = this.$refs.list.getBoundingClientRect().left;
                         this.where = e.clientY < r.top + r.height / 2 ? 'before' : 'after';
-                        this.depth = Math.max(0, Math.round((e.clientX - left - 40) / 28));
+                        this.depth = Math.max(0, Math.round((e.clientX - left - 40) / 32));
                         this.over = key;
                     },
                     drop() { if (this.drag && this.over && this.drag !== this.over) { $wire.dropItem(this.drag, this.over, this.where, this.depth); } this.drag = this.over = null; },
                     end() { this.drag = this.over = null; },
-                }" x-ref="list" @dragend="end()">
+                }" x-ref="list" @dragend="end()" @wm-unfold.window="folded = folded.filter(x => x !== $event.detail.key); keep()">
             <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
                 <x-filament::button size="xs" color="gray" icon="heroicon-m-chevron-double-up" @click="foldAll(true)">{{ __('Collapse all') }}</x-filament::button>
                 <x-filament::button size="xs" color="gray" icon="heroicon-m-chevron-double-down" @click="foldAll(false)">{{ __('Expand all') }}</x-filament::button>
@@ -95,10 +97,10 @@
             @forelse ($items as $i => $r)
                 @php($auto = str_contains(' '.($r['classes'] ?? '').' ', ' sta-auto-dest '))
                 @php($t = $tree[$r['key']] ?? ['anc' => [], 'kids' => 0, 'parent' => null])
-                <div class="wm-row {{ $r['depth'] ? 'is-sub' : '' }}" wire:key="row-{{ $r['key'] }}" style="margin-left:{{ $r['depth'] * 28 }}px" x-show="! hidden(@js($t['anc']))"
+                <div class="wm-row {{ $r['depth'] ? 'is-sub' : '' }}" wire:key="row-{{ $r['key'] }}" data-d="{{ min(1, (int) $r['depth']) }}" style="margin-left:{{ $r['depth'] * 32 }}px" x-show="! hidden(@js($t['anc']))"
                      draggable="true" @dragstart="start($event, '{{ $r['key'] }}')" @dragover="move($event, '{{ $r['key'] }}', {{ (int) $r['depth'] }})" @drop.prevent="drop()"
                      :class="{ 'is-dragging': drag === '{{ $r['key'] }}', 'is-over-before': over === '{{ $r['key'] }}' && where === 'before', 'is-over-after': over === '{{ $r['key'] }}' && where === 'after' }"
-                     :style="over === '{{ $r['key'] }}' ? '--wm-d:' + (depth * 28 - {{ $r['depth'] * 28 }}) + 'px' : ''">
+                     :style="over === '{{ $r['key'] }}' ? '--wm-d:' + (depth * 32 - {{ $r['depth'] * 32 }}) + 'px' : ''">
                     <span class="wm-handle" title="{{ __('Drag') }}"><x-filament::icon icon="heroicon-m-bars-3" class="h-4 w-4"/></span>
                     @if ($t['kids'])
                         <button type="button" class="wm-fold" @click="fold('{{ $r['key'] }}')" :title="isFolded('{{ $r['key'] }}') ? @js(__('Show the sub-items')) : @js(__('Hide the sub-items'))">
@@ -113,7 +115,7 @@
                         <input class="wm-in wm-url" style="max-width:200px;padding:.2rem .4rem" type="text" wire:model.blur="items.{{ $i }}.url" draggable="false" @dragstart.prevent.stop>
                     @endif
                     @if ($t['kids'])<span class="wm-kids" x-show="isFolded('{{ $r['key'] }}')">{{ trans_choice(':count sub-item|:count sub-items', $t['kids']) }}</span>@endif
-                    <span class="wm-kind">{{ $r['kind'] }}@if ($t['parent'])<br><small>{{ __('under') }} {{ \Illuminate\Support\Str::limit($t['parent'], 28) }}</small>@endif</span>
+                    <span class="wm-kind">{{ $r['kind'] }}</span>
                     @if (\App\Filament\Pages\WebsiteMenu::canAuto($r))
                         <button type="button" class="wm-auto {{ $auto ? 'is-on' : '' }}" wire:click="toggleAuto('{{ $r['key'] }}')" title="{{ __('The countries and destinations with offers are listed under this item by themselves (new ones too).') }}">
                             <x-filament::icon icon="heroicon-m-sparkles" class="h-4 w-4"/> {{ __('Destinations automatically') }}
@@ -150,6 +152,11 @@
                             <p style="color:rgb(var(--gray-500));font-size:.85rem;padding:.4rem">{{ __('Nothing found.') }}</p>
                         @endforelse
                     </div>
+                    <label style="font-size:.8rem;color:rgb(var(--gray-500));margin-bottom:-.35rem">{{ __('Where in the menu') }}</label>
+                    <select wire:model="addParent" class="wm-in">
+                        <option value="">{{ __('At the end, as a main item') }}</option>
+                        @foreach ($this->parentOptions() as $k => $l)<option value="{{ $k }}">{{ __('Under') }}: {{ $l }}</option>@endforeach
+                    </select>
                     <x-filament::button color="gray" icon="heroicon-o-plus" wire:click="addPicked">{{ __('Add selected') }}</x-filament::button>
                 </div>
             </x-filament::section>
@@ -158,6 +165,11 @@
                 <div style="display:grid;gap:.6rem">
                     <input type="text" class="wm-in" wire:model="customTitle" placeholder="{{ __('Name in the menu') }}">
                     <input type="text" class="wm-in" wire:model="customUrl" placeholder="https://… {{ __('or') }} /kontakt/">
+                    <label style="font-size:.8rem;color:rgb(var(--gray-500));margin-bottom:-.35rem">{{ __('Where in the menu') }}</label>
+                    <select wire:model="addParent" class="wm-in">
+                        <option value="">{{ __('At the end, as a main item') }}</option>
+                        @foreach ($this->parentOptions() as $k => $l)<option value="{{ $k }}">{{ __('Under') }}: {{ $l }}</option>@endforeach
+                    </select>
                     <x-filament::button color="gray" icon="heroicon-o-link" wire:click="addCustom">{{ __('Add link') }}</x-filament::button>
                 </div>
             </x-filament::section>

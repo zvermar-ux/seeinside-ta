@@ -2306,5 +2306,8 @@
     ":count sub-item|:count sub-items": ":count под-ставка|:count под-ставки",
     "under": "под",
     "Tick at least one item first.": "Прво штиклирај барем една ставка.",
-    ":count item added at the bottom of the menu – drag it into place and save.|:count items added at the bottom of the menu – drag them into place and save.": ":count ставка е додадена најдолу во менито – повлечи ја на место и зачувај.|:count ставки се додадени најдолу во менито – повлечи ги на место и зачувај."
+    ":count item added to the menu – click „Save to website“.|:count items added to the menu – click „Save to website“.": ":count ставка е додадена во менито – кликни „Зачувај на сајтот“.|:count ставки се додадени во менито – кликни „Зачувај на сајтот“.",
+    "Where in the menu": "Каде во менито",
+    "At the end, as a main item": "На крај, како главна ставка",
+    "Under": "Под"
 }

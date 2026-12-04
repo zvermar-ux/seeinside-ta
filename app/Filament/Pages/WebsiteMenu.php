@@ -54,6 +54,9 @@ class WebsiteMenu extends Page
 
     public array $addPick = [];
 
+    /** where new items go: '' = at the end (top level), or the key of the item they go under */
+    public string $addParent = '';
+
     public string $customTitle = '';
 
     public string $customUrl = '';
@@ -185,6 +188,35 @@ class WebsiteMenu extends Page
         return null;
     }
 
+    /** New rows: at the end, or as the last sub-items of the chosen item ("Add under") */
+    protected function insertRows(array $rows): void
+    {
+        if (! $rows) {
+            return;
+        }
+        $i = $this->addParent !== '' ? $this->idx($this->addParent) : null;
+        $this->dirty = true;
+        if ($i === null) {
+            array_push($this->items, ...array_map(fn ($r) => ['depth' => 0] + $r, $rows));
+
+            return;
+        }
+        $d = (int) $this->items[$i]['depth'] + 1;
+        $this->dispatch('wm-unfold', key: $this->addParent);   // the parent opens so the new items are seen
+        array_splice($this->items, $i + $this->block($i), 0, array_map(fn ($r) => ['depth' => $d] + $r, $rows));
+    }
+
+    /** Choices for "Add under": every item, indented like the tree */
+    public function parentOptions(): array
+    {
+        $o = [];
+        foreach ($this->items as $r) {
+            $o[$r['key']] = str_repeat('— ', (int) $r['depth']).$r['title'];
+        }
+
+        return $o;
+    }
+
     /** the row and all its sub-items */
     protected function block(int $i): int
     {
@@ -304,6 +336,7 @@ class WebsiteMenu extends Page
             return;
         }
         $added = 0;
+        $new = [];
         $only = self::onlyOptions()[$this->addOnly] ?? null;
         foreach ((array) $g['items'] as $it) {
             if (! in_array(self::pickKey($g, $it), $picked, true)) {
@@ -319,12 +352,13 @@ class WebsiteMenu extends Page
                 $row = ['type' => 'custom', 'object' => 'custom', 'object_id' => 0, 'url' => $it['url'].(str_contains($it['url'], '?') ? '&' : '?').'tip='.$this->addOnly,
                     'kind' => $g['label'].' · '.$only] + $row;
             }
-            $this->items[] = $row;
+            $new[] = $row;
             $added++;
         }
+        $this->insertRows($new);
         $this->addPick = [];
         if ($added) {
-            \Filament\Notifications\Notification::make()->title(trans_choice(':count item added at the bottom of the menu – drag it into place and save.|:count items added at the bottom of the menu – drag them into place and save.', $added, ['count' => $added]))->success()->send();
+            \Filament\Notifications\Notification::make()->title(trans_choice(':count item added to the menu – click „Save to website“.|:count items added to the menu – click „Save to website“.', $added, ['count' => $added]))->success()->send();
         }
         $this->dirty = true;
     }
@@ -554,8 +588,8 @@ class WebsiteMenu extends Page
         if (! preg_match('~^(https?://|/|#|mailto:|tel:)~i', $url)) {
             $url = 'https://'.$url;
         }
-        $this->items[] = ['key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'title' => $title, 'type' => 'custom', 'object' => 'custom', 'object_id' => 0,
-            'url' => $url, 'target' => '', 'classes' => '', 'kind' => __('Custom link'), 'original' => ''];
+        $this->insertRows([['key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'title' => $title, 'type' => 'custom', 'object' => 'custom', 'object_id' => 0,
+            'url' => $url, 'target' => '', 'classes' => '', 'kind' => __('Custom link'), 'original' => '']]);
         $this->customTitle = $this->customUrl = '';
         $this->dirty = true;
     }
