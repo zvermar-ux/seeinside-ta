@@ -107,7 +107,7 @@ class WebsiteNotifier
 
     public static function send(ApiClient $client, array $payload, int $timeout = 5): ?int
     {
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         $signature = 'sha256='.hash_hmac('sha256', $body, (string) $client->webhook_secret);
 
         try {

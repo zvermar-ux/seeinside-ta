@@ -357,3 +357,44 @@ Artisan::command('pay:last {n=3}', function () {
         }
     }
 })->purpose('Last card payments and what the bank answered');
+
+// broken characters in texts (copied from Word / a cut emoji) – they stop the offer from going to the website
+Artisan::command('website:fix-text {--fix : repair them}', function () {
+    $n = 0;
+    foreach ([\App\Models\VisaType::class, \App\Models\Tour::class, \App\Models\Accommodation::class, \App\Models\Event::class, \App\Models\CustomRecord::class, \App\Models\Group::class, \App\Models\SliderImage::class, \App\Models\Media::class] as $class) {
+        if (! class_exists($class)) {
+            continue;
+        }
+        foreach ($class::withoutGlobalScopes()->get() as $m) {
+            $fields = [];
+            foreach ($m->getAttributes() as $k => $raw) {
+                if (! is_string($raw) || mb_check_encoding($raw, 'UTF-8')) {
+                    // JSON with a cut emoji ("\ud83d" alone) cannot be read either
+                    if (! is_string($raw) || ! str_starts_with(ltrim($raw), '{') || json_decode($raw) !== null || json_last_error() === JSON_ERROR_NONE) {
+                        continue;
+                    }
+                }
+                $fields[$k] = $raw;
+            }
+            if (! $fields) {
+                continue;
+            }
+            $n++;
+            $this->line(class_basename($class).' #'.$m->id.' '.($m->slug ?? '').': '.implode(', ', array_keys($fields)));
+            if ($this->option('fix')) {
+                $upd = [];
+                foreach ($fields as $k => $raw) {
+                    $v = mb_scrub($raw, 'UTF-8');
+                    // lone surrogates in JSON: drop them
+                    $v = preg_replace('/\\\\u(d[89ab][0-9a-f]{2})(?!\\\\u(d[c-f][0-9a-f]{2}))/i', '', $v);
+                    $v = preg_replace('/(?<!\\\\u(d[89ab][0-9a-f]{2}))\\\\u(d[c-f][0-9a-f]{2})/i', '', $v);
+                    $upd[$k] = $v;
+                }
+                \Illuminate\Support\Facades\DB::table($m->getTable())->where('id', $m->id)->update($upd);
+                $fresh = $class::withoutGlobalScopes()->find($m->id);
+                $fresh?->touch();   // saved = sent to the website again
+            }
+        }
+    }
+    $this->info($n ? ($this->option('fix') ? "Repaired: {$n}" : "Found: {$n} – run again with --fix") : 'No broken characters.');
+})->purpose('Find (and repair with --fix) broken characters in texts of the offers');

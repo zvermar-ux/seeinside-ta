@@ -47,7 +47,7 @@ class WebsitePush
                 'meta' => $c->meta($request),
                 'reviews' => $c->reviews($request),
                 'chat' => $c->chat($request),
-                'photo_stories' => response()->json(['data' => \App\Http\Controllers\Api\PhotoStoryController::items($agencyId)]),
+                'photo_stories' => response()->json(['data' => \App\Http\Controllers\Api\PhotoStoryController::items($agencyId)], 200, [], JSON_INVALID_UTF8_SUBSTITUTE),
                 default => null,
             };
         } catch (ModelNotFoundException|NotFoundHttpException) {
@@ -70,7 +70,7 @@ class WebsitePush
     public static function post(ApiClient $client, string $path, array $payload, int $timeout = 30): array
     {
         $url = preg_replace('#/webhook/?$#', '/'.$path, (string) $client->webhook_url);
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         try {
             $res = Http::timeout($timeout)->connectTimeout(5)
                 ->withHeaders(['X-TA-Signature' => static::sign($client, $body)])

@@ -28,6 +28,12 @@ class CatalogController extends Controller
     }
 
     /** Base query for an agency's published records */
+    /** JSON that never breaks on a broken character in a text (copied from Word / a cut emoji): it becomes "�" */
+    protected function json(array $data): JsonResponse
+    {
+        return response()->json($data, 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
     protected function published(string $class, Request $request): Builder
     {
         return $class::query()->where('agency_id', $this->agencyId($request))->where('is_active', true);
@@ -37,7 +43,7 @@ class CatalogController extends Controller
     {
         $page = $query->paginate(min(100, max(1, (int) $request->query('per_page', 24))));
 
-        return response()->json([
+        return $this->json([
             'data' => collect($page->items())->map($map)->values(),
             'meta' => ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
         ]);
@@ -62,7 +68,7 @@ class CatalogController extends Controller
         $agency = Agency::find($this->agencyId($request));
         $groups = Group::withoutGlobalScopes()->where('agency_id', $agency->id)->where('is_active', true)->orderBy('sort_order')->get();
 
-        return response()->json([
+        return $this->json([
             'agency' => [
                 'name' => $agency->name, 'email' => $agency->email, 'phone' => $agency->phone, 'website' => $agency->website,
                 'address' => $agency->address, 'city' => $agency->city, 'logo' => P::url($agency->logo), 'currency' => $agency->default_currency,
@@ -107,7 +113,7 @@ class CatalogController extends Controller
     /** Homepage slider: image, supertitle, title, subtitle and button (MK / EN) */
     public function slider(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->sliderItems($this->agencyId($request))]);
+        return $this->json(['data' => $this->sliderItems($this->agencyId($request))]);
     }
 
     protected function sliderItems(int $agencyId): array
@@ -131,13 +137,13 @@ class CatalogController extends Controller
     /** Approved reviews (same list as /reviews; used by push mode) */
     public function reviews(Request $request): JsonResponse
     {
-        return response()->json(['data' => \App\Http\Controllers\Api\ReviewController::items($this->agencyId($request))]);
+        return $this->json(['data' => \App\Http\Controllers\Api\ReviewController::items($this->agencyId($request))]);
     }
 
     /** Live chat widget settings for the website (no secrets) */
     public function chat(Request $request): JsonResponse
     {
-        return response()->json(['data' => \App\Services\Ai\ChatConfig::forWebsite($this->agencyId($request))]);
+        return $this->json(['data' => \App\Services\Ai\ChatConfig::forWebsite($this->agencyId($request))]);
     }
 
     /** A place and all places under it (Lefkada → Nikiana, Porto Katsiki…) */
@@ -185,7 +191,7 @@ class CatalogController extends Controller
             ->with(['destination', 'group', 'placeGroup', 'airline', 'days', 'departures', 'extras', 'departurePlaceLinks.departurePlace', 'media'])
             ->firstOrFail();
 
-        return response()->json(['data' => P::tour($t)]);
+        return $this->json(['data' => P::tour($t)]);
     }
 
     /* ---------------- events ---------------- */
@@ -208,7 +214,7 @@ class CatalogController extends Controller
     {
         $e = $this->published(Event::class, $request)->where('slug', $slug)->with(['tickets', 'media', 'tour'])->firstOrFail();
 
-        return response()->json(['data' => P::event($e)]);
+        return $this->json(['data' => P::event($e)]);
     }
 
     /* ---------------- accommodations ---------------- */
@@ -242,7 +248,7 @@ class CatalogController extends Controller
         $a = $this->published(Accommodation::class, $request)->where('slug', $slug)
             ->with(['destination', 'group', 'placeGroup', 'amenities', 'rooms.rates', 'rooms.media', 'media'])->firstOrFail();
 
-        return response()->json(['data' => P::accommodation($a)]);
+        return $this->json(['data' => P::accommodation($a)]);
     }
 
     /** Price for a stay: ?from=2026-07-01&to=2026-07-08&adults=2&children=1 */
@@ -257,7 +263,7 @@ class CatalogController extends Controller
 
         $a = $this->published(Accommodation::class, $request)->where('slug', $slug)->firstOrFail();
 
-        return response()->json(['data' => $a->quote($data['from'], $data['to'], (int) ($data['adults'] ?? 2), (int) ($data['children'] ?? 0))]);
+        return $this->json(['data' => $a->quote($data['from'], $data['to'], (int) ($data['adults'] ?? 2), (int) ($data['children'] ?? 0))]);
     }
 
     /** Fixed terms of an accommodation with price and free units per room (website term table) */
@@ -288,7 +294,7 @@ class CatalogController extends Controller
         return $out;
         });
 
-        return response()->json(['data' => $out]);
+        return $this->json(['data' => $out]);
     }
 
     /** Up to 3 free fixed terms closest to the wanted arrival (within 30 days) */
@@ -317,7 +323,7 @@ class CatalogController extends Controller
     {
         $a = $this->published(Accommodation::class, $request)->where('slug', $slug)->firstOrFail();
 
-        return response()->json(['data' => $a->book_by_terms ? $a->termTable() : ['terms' => [], 'rooms' => []]]);
+        return $this->json(['data' => $a->book_by_terms ? $a->termTable() : ['terms' => [], 'rooms' => []]]);
     }
 
     /** Free units per room and night (for the calendar on the website); bookings are not exposed */
@@ -337,7 +343,7 @@ class CatalogController extends Controller
         $result = app(\App\Services\Availability\AvailabilityService::class)->forAccommodation($a, $from, $to, false);
         $rooms = $a->rooms()->where('is_active', true)->get()->keyBy('id');
 
-        return response()->json(['data' => [
+        return $this->json(['data' => [
             'from' => $result['from'],
             'to' => $result['to'],
             'source' => $result['source'],
@@ -375,7 +381,7 @@ class CatalogController extends Controller
                 'updated_at' => $c->updated_at?->toIso8601String(),
             ]);
 
-        return response()->json(['data' => $rows->values()]);
+        return $this->json(['data' => $rows->values()]);
     }
 
     /* ---------------- visas ---------------- */
@@ -395,7 +401,7 @@ class CatalogController extends Controller
     {
         $v = $this->published(VisaType::class, $request)->where('slug', $slug)->firstOrFail();
 
-        return response()->json(['data' => P::visa($v)]);
+        return $this->json(['data' => P::visa($v)]);
     }
 
     /* ---------------- last minute (all types) ---------------- */
@@ -409,7 +415,7 @@ class CatalogController extends Controller
         $events = $this->published(Event::class, $request)->lastMinute()->get()->map(fn ($e) => P::eventSummary($e));
         $visas = $this->published(VisaType::class, $request)->lastMinute()->get()->map(fn ($v) => P::visaSummary($v));
 
-        return response()->json(['data' => $tours->concat($acc)->concat($events)->concat($visas)->values()]);
+        return $this->json(['data' => $tours->concat($acc)->concat($events)->concat($visas)->values()]);
     }
 
     /**
@@ -435,7 +441,7 @@ class CatalogController extends Controller
         $r = \App\Models\CustomRecord::query()->where('agency_id', $agency->id)->where('is_active', true)->where('slug', $slug)->with('recordType')->firstOrFail();
         abort_unless($r->recordType?->is_active && $agency->hasModule('custom:'.$r->recordType->slug), 404);
 
-        return response()->json(['data' => P::custom($r)]);
+        return $this->json(['data' => P::custom($r)]);
     }
 
     public function changes(Request $request): JsonResponse
@@ -452,6 +458,6 @@ class CatalogController extends Controller
         $deleted = DeletedRecord::where('agency_id', $agency)->where('deleted_at', '>', $since)->get()
             ->map(fn ($d) => ['type' => $d->type, 'id' => $d->record_id, 'slug' => $d->slug, 'deleted_at' => $d->deleted_at->toIso8601String()]);
 
-        return response()->json(['changed' => $changed->values(), 'deleted' => $deleted->values(), 'server_time' => now()->toIso8601String()]);
+        return $this->json(['changed' => $changed->values(), 'deleted' => $deleted->values(), 'server_time' => now()->toIso8601String()]);
     }
 }
