@@ -130,7 +130,7 @@ class STA_Auto_Menu
     /** [ [term, children:[term…]] … ] – destinations with offers that pass the filter (cached) */
     public static function tree(array $f): array
     {
-        $key = 'sta_automenu_'.get_option('sta_automenu_v', 1).'_'.md5(wp_json_encode($f));
+        $key = 'sta_automenu2_'.get_option('sta_automenu_v', 1).'_'.md5(wp_json_encode($f));
         $cached = get_transient($key);
         if (is_array($cached)) {
             return $cached;
@@ -164,6 +164,8 @@ class STA_Auto_Menu
                 }
             }
         }
+        // with offers of this group (their links keep ?grupa=); the chosen ones below may have none – they link to all their offers
+        $has = array_fill_keys(array_merge(array_keys($dest), array_keys($places)), true);
         // destinations / places chosen in SeeInside for this group: always shown, also without offers
         $pinned = [];
         $pos = [];
@@ -216,7 +218,7 @@ class STA_Auto_Menu
                     $kids[] = $p;
                 }
             }
-            $out[] = ['term' => $top, 'children' => $sort(array_values($kids))];
+            $out[] = ['term' => $top, 'children' => $sort(array_values($kids)), 'has' => $has];
         }
         set_transient($key, $out, 12 * HOUR_IN_SECONDS);
 
@@ -278,10 +280,13 @@ class STA_Auto_Menu
             }
             $current = isset($_SERVER['REQUEST_URI']) ? untrailingslashit((string) wp_parse_url(home_url(wp_unslash($_SERVER['REQUEST_URI'])), PHP_URL_PATH)) : '';   // phpcs:ignore
             foreach ($tree as $branch) {
-                $top = self::fake(++$n, (int) $item->ID, self::name($branch['term']), self::link($branch['term'], $f), $branch['children'] ? ['menu-item-has-children', 'sta-mega-col'] : ['sta-mega-col'], $current);
+                $has = $branch['has'] ?? null;
+                // a destination without offers of the group (only chosen for the menu): its page with all its offers
+                $lf = fn (WP_Term $t) => $has !== null && ! isset($has[$t->term_id]) ? ['group_slug' => ''] + $f : $f;
+                $top = self::fake(++$n, (int) $item->ID, self::name($branch['term']), self::link($branch['term'], $lf($branch['term'])), $branch['children'] ? ['menu-item-has-children', 'sta-mega-col'] : ['sta-mega-col'], $current);
                 $out[] = $top;
                 foreach ($branch['children'] as $c) {
-                    $out[] = self::fake(++$n, (int) $top->ID, self::name($c), self::link($c, $f), [], $current);
+                    $out[] = self::fake(++$n, (int) $top->ID, self::name($c), self::link($c, $lf($c)), [], $current);
                 }
             }
         }

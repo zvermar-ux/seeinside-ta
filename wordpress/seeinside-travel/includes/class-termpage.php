@@ -380,7 +380,30 @@ class STA_Term_Page
             $kids = array_merge($kids, is_wp_error($places) ? [] : $places);
         }
 
-        return array_values(array_filter($kids, fn ($k) => self::count($k) > 0));
+        $kids = array_values(array_filter($kids, fn ($k) => self::count($k) > 0));
+        // a group: also the destinations / places chosen for it in SeeInside (Зима 26/27 → Србија, Бугарија …)
+        if ($t->taxonomy === 'sta_group') {
+            foreach (array_filter((array) get_term_meta($t->term_id, 'sta_menu_dest', true)) as $rid) {
+                foreach (['sta_destination', 'sta_place'] as $tax) {
+                    $f = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => (int) $rid, 'number' => 1]);
+                    if (is_array($f) && isset($f[0]) && ($tax === 'sta_destination' || self::count($f[0]) > 0)) {
+                        $kids[] = $f[0];
+                        break;
+                    }
+                }
+            }
+            $seen = [];
+            $kids = array_values(array_filter($kids, function ($k) use (&$seen) {
+                $id = $k->taxonomy.$k->term_id;
+                if (isset($seen[$id])) {
+                    return false;
+                }
+
+                return $seen[$id] = true;
+            }));
+        }
+
+        return $kids;
     }
 
     public static function offers($atts = []): string
@@ -403,7 +426,7 @@ class STA_Term_Page
             foreach ($kids as $k) {
                 $img = get_term_meta($k->term_id, 'sta_image', true);
                 $n = self::count($k);
-                $h .= '<a class="sta-dest" href="'.esc_url(add_query_arg(array_filter(['tip' => sanitize_key((string) ($_GET['tip'] ?? '')), 'grupa' => sanitize_title((string) ($_GET['grupa'] ?? ''))]), get_term_link($k))).'"'.($img ? ' style="background-image:url(\''.esc_url($img).'\')"' : '').'><span>'.esc_html(self::name($k)).'</span><small>'.esc_html(sprintf(_n('%d offer', '%d offers', $n, 'seeinside-travel'), $n)).'</small></a>';
+                $h .= '<a class="sta-dest" href="'.esc_url(add_query_arg(array_filter(['tip' => sanitize_key((string) ($_GET['tip'] ?? '')), 'grupa' => sanitize_title((string) ($_GET['grupa'] ?? ''))]), get_term_link($k))).'"'.($img ? ' style="background-image:url(\''.esc_url($img).'\')"' : '').'><span>'.esc_html(self::name($k)).'</span>'.($n ? '<small>'.esc_html(sprintf(_n('%d offer', '%d offers', $n, 'seeinside-travel'), $n)).'</small>' : '').'</a>';
             }
             $h .= '</div></section>';
         }
