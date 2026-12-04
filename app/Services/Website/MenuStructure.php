@@ -55,6 +55,10 @@ class MenuStructure
                 }
             }
             $ids = array_values(array_unique(array_filter($ids)));
+            // hidden ones (not active) are not sent to the website: Црна Гора off → Будва showed as a country of its own
+            foreach (array_merge([$group->id], $ids) as $id) {
+                $this->activate($this->all->firstWhere('id', $id));
+            }
             $old = array_values(array_filter(array_map('intval', (array) ($group->menu_destination_ids ?? [])), fn ($id) => $this->all->contains('id', $id)));
             // the chosen ones first in the plan order; what was added by hand stays after them
             $merged = array_values(array_unique(array_merge($ids, $old)));
@@ -68,6 +72,22 @@ class MenuStructure
         }
 
         return $this->log;
+    }
+
+    /** switches on the group and its parents when they are not active */
+    protected function activate(?Group $g): void
+    {
+        $seen = [];
+        for (; $g && ! isset($seen[$g->id]); $g = $g->parent_id ? $this->all->firstWhere('id', $g->parent_id) : null) {
+            $seen[$g->id] = true;
+            if ($g->exists && ! $g->is_active) {
+                $this->log[] = '● '.$g->display_name.': '.__('was not active – switched on');
+                if ($this->apply) {
+                    $g->is_active = true;
+                    $g->save();
+                }
+            }
+        }
     }
 
     protected function norm(string $s): string
