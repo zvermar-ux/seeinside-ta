@@ -492,7 +492,9 @@ class WebsiteMenu extends Page
             return $p ? $new(['title' => $p['title'], 'type' => 'post_type', 'object' => 'page', 'object_id' => (int) $p['id'], 'url' => (string) ($p['url'] ?? ''), 'kind' => __('Pages')]) : null;
         };
         $group = function (string $re, string $title) use ($src, $new, $norm) {
-            $g = $src('sta_group')->first(fn ($x) => preg_match($re, $norm($x['title'])));
+            // the group with destinations chosen in the app first (an older term of the same name has none)
+            $g = $src('sta_group')->filter(fn ($x) => preg_match($re, $norm($x['path'] ?? $x['title'])) && ! str_contains((string) ($x['path'] ?? ''), '›'))
+                ->sortByDesc(fn ($x) => (int) ($x['menu_dest'] ?? 0))->first();
 
             return $g ? $new(['title' => $title ?: $g['title'], 'type' => 'taxonomy', 'object' => 'sta_group', 'object_id' => (int) $g['id'], 'url' => (string) ($g['url'] ?? ''), 'kind' => __('Group'), 'classes' => 'sta-auto-dest']) : null;
         };
@@ -533,12 +535,12 @@ class WebsiteMenu extends Page
         }
         // Лето / Зима – the destinations with offers fill in by themselves
         foreach ([['/лето|летување|summer/u', 'Лето 2027'], ['/зима|зимување|winter/u', 'Зима 26/27']] as [$re, $title]) {
-            $b = $take($re);
-            if ($b) {
-                $b[0]['classes'] = trim(($b[0]['classes'] ?? '').' sta-auto-dest');
-                $out[] = $b[0];   // its old sub-items are replaced by the automatic destinations
-            } elseif ($g = $group($re, $title)) {
+            $b = $take($re);   // the old item goes; made again from the group, so it surely points to the right one
+            if ($g = $group($re, $title)) {
                 $out[] = $g;
+            } elseif ($b) {
+                $b[0]['classes'] = trim(($b[0]['classes'] ?? '').' sta-auto-dest');
+                $out[] = $b[0];
             } else {
                 $missing[] = $title;
             }
@@ -570,18 +572,21 @@ class WebsiteMenu extends Page
         $this->pushOr($out, $b, $missing, 'Авиобилети');
         $b = $take('/first/u') ?? array_filter([$page('/first/u')]);
         $this->pushOr($out, $b, $missing, 'First Minute');
-        // everything else stays at the end (remove what is not needed)
+        // everything else (old items) is left out – only the plan stays
+        $removed = [];
         foreach ($blocks as $bi => $b) {
             if (! isset($used[$bi])) {
-                array_push($out, ...$b);
+                $removed[] = $b[0]['title'];
             }
         }
+
         $this->items = array_values($out);
         $this->normalize();
         $this->dirty = true;
         Notification::make()
             ->title(__('The menu is arranged – check it and click "Save to website".'))
-            ->body($missing ? __('Not found (make it in the app / WordPress first): :list', ['list' => implode(', ', $missing)]) : null)
+            ->body(trim(($missing ? __('Not found (make it in the app / WordPress first): :list', ['list' => implode(', ', $missing)]) : '')
+                .($removed ? ' '.__('Old items left out: :list', ['list' => implode(', ', $removed)]) : '')) ?: null)
             ->{$missing ? 'warning' : 'success'}()->persistent()->send();
     }
 

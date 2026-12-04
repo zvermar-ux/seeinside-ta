@@ -2294,7 +2294,6 @@
     "Show all offers of it": "Прикажи ги сите понуди",
     "Show": "Прикажи",
     "Arrange as the plan": "Нареди според планот",
-    "Arrange the menu as: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Nothing is saved until you click „Save to website“.": "Да се нареди менито: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Ништо не се зачувува додека не кликнете „Зачувај на сајтот“.",
     "The menu is arranged – check it and click \"Save to website\".": "Менито е наредено – проверете го и кликнете „Зачувај на сајтот“.",
     "Not found (make it in the app / WordPress first): :list": "Не е пронајдено (прво направете го во апликацијата / WordPress): :list",
     "List": "Листа",
@@ -2325,5 +2324,7 @@
     "Merge duplicates": "Спои дупликати",
     "Merge destinations / places / groups with the same name (e.g. two „Црна Гора“) into one? The one in use stays; offers and sub-items of the others move to it, the others are deleted. This cannot be undone.": "Да ги спојам дестинациите / местата / групите со исто име (на пр. две „Црна Гора“) во една? Останува таа што се користи; понудите и под-ставките од другите се префрлаат на неа, а другите се бришат. Ова не може да се врати.",
     "Duplicates merged – the website gets them by itself.": "Дупликатите се споени – сајтот ги добива сам.",
-    "No duplicates found.": "Нема дупликати."
+    "No duplicates found.": "Нема дупликати.",
+    "Old items left out: :list": "Старите ставки се отстранети: :list",
+    "Arrange the menu as: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Items that are not in the plan are left out. Nothing is saved until you click „Save to website“.": "Да се нареди менито: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Ставките што не се во планот се отстрануваат. Ништо не се зачувува додека не кликнете „Зачувај на сајтот“."
 }

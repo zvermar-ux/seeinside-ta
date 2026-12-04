@@ -113,6 +113,22 @@ class STA_Auto_Menu
         return null;
     }
 
+    /** Destinations chosen in SeeInside for a group (also from a group of the same name – an older copy of the term) */
+    public static function pins(int $groupId): array
+    {
+        $p = array_filter((array) get_term_meta($groupId, 'sta_menu_dest', true));
+        $g = $p ? null : get_term($groupId, 'sta_group');
+        if ($g instanceof WP_Term) {
+            foreach ((array) get_terms(['taxonomy' => 'sta_group', 'hide_empty' => false, 'name' => $g->name]) as $o) {
+                if ($o instanceof WP_Term && $o->term_id !== $groupId && ($p = array_filter((array) get_term_meta($o->term_id, 'sta_menu_dest', true)))) {
+                    break;
+                }
+            }
+        }
+
+        return $p;
+    }
+
     /** The group whose page has this address, or null */
     public static function group_of_path(string $path): ?WP_Term
     {
@@ -195,7 +211,7 @@ class STA_Auto_Menu
         $pinned = [];
         $pos = [];
         if ($f['group']) {
-            foreach (array_filter((array) get_term_meta($f['group'], 'sta_menu_dest', true)) as $rid) {
+            foreach (self::pins((int) $f['group']) as $rid) {
                 foreach (['sta_destination', 'sta_place'] as $tax) {
                     $found = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => (int) $rid, 'number' => 1]);
                     $t = is_array($found) ? ($found[0] ?? null) : null;
@@ -283,7 +299,7 @@ class STA_Auto_Menu
             // a group with destinations chosen in SeeInside ("Destinations in the website menu") is automatic by itself
             $gid = $item->type === 'taxonomy' && $item->object === 'sta_group' ? (int) $item->object_id
                 : ($item->type === 'custom' && ($g = self::group_of_path(untrailingslashit((string) wp_parse_url((string) $item->url, PHP_URL_PATH)))) ? $g->term_id : 0);
-            if (! in_array(self::CLS, (array) $item->classes, true) && $gid && array_filter((array) get_term_meta($gid, 'sta_menu_dest', true))) {
+            if (! in_array(self::CLS, (array) $item->classes, true) && $gid && self::pins($gid)) {
                 $item->classes = array_merge((array) $item->classes, [self::CLS]);
             }
             if (in_array(self::CLS, (array) $item->classes, true)) {

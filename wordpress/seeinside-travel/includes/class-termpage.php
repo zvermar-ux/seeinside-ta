@@ -383,7 +383,7 @@ class STA_Term_Page
         $kids = array_values(array_filter($kids, fn ($k) => self::count($k) > 0));
         // a group: also the destinations / places chosen for it in SeeInside (Зима 26/27 → Србија, Бугарија …)
         if ($t->taxonomy === 'sta_group') {
-            foreach (array_filter((array) get_term_meta($t->term_id, 'sta_menu_dest', true)) as $rid) {
+            foreach (STA_Auto_Menu::pins((int) $t->term_id) as $rid) {
                 foreach (['sta_destination', 'sta_place'] as $tax) {
                     $f = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => (int) $rid, 'number' => 1]);
                     if (is_array($f) && isset($f[0]) && ($tax === 'sta_destination' || self::count($f[0]) > 0)) {

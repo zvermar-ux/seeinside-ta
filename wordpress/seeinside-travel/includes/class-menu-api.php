@@ -115,7 +115,8 @@ class STA_Menu_Api
 
                 return implode(' › ', $n);
             };
-            $list = array_map(fn ($t) => ['id' => $t->term_id, 'title' => html_entity_decode($t->name, ENT_QUOTES, 'UTF-8'), 'path' => html_entity_decode($path($t), ENT_QUOTES, 'UTF-8'), 'url' => (string) get_term_link($t)], $terms);
+            $list = array_map(fn ($t) => ['id' => $t->term_id, 'title' => html_entity_decode($t->name, ENT_QUOTES, 'UTF-8'), 'path' => html_entity_decode($path($t), ENT_QUOTES, 'UTF-8'), 'url' => (string) get_term_link($t),
+                'menu_dest' => $tax === 'sta_group' ? count(array_filter((array) get_term_meta($t->term_id, 'sta_menu_dest', true))) : 0], $terms);
             usort($list, fn ($a, $b) => strcmp($a['path'], $b['path']));
             $out[] = ['key' => $tax, 'label' => $def['plural'], 'type' => 'taxonomy', 'object' => $tax, 'items' => $list];
         }
