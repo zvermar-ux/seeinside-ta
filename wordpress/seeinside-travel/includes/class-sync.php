@@ -619,6 +619,13 @@ class STA_Sync
                 $r = wp_insert_term($name ?: '#'.$t['id'], $tax, $args);
                 if (is_wp_error($r)) {
                     $termId = (int) ($r->get_error_data('term_exists') ?: 0) ?: null;
+                    // the same name belongs to another SeeInside record (two "Црна Гора"): a term of its own,
+                    // not taken over – before, the two took the term from each other and the menu lost one
+                    $owner = $termId ? (int) get_term_meta($termId, 'sta_id', true) : 0;
+                    if ($owner && $owner !== (int) $t['id']) {
+                        $r2 = wp_insert_term($name ?: '#'.$t['id'], $tax, ['slug' => sanitize_title($name).'-'.(int) $t['id']] + $args);
+                        $termId = is_wp_error($r2) ? null : (int) $r2['term_id'];
+                    }
                 } else {
                     $termId = (int) $r['term_id'];
                 }

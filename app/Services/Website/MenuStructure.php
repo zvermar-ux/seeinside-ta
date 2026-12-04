@@ -59,16 +59,28 @@ class MenuStructure
             foreach (array_merge([$group->id], $ids) as $id) {
                 $this->activate($this->all->firstWhere('id', $id));
             }
+            // what was added by hand stays after them – not an older pick of the same name (a duplicate "Црна Гора")
+            $planNames = [];
+            foreach ($ids as $id) {
+                $x = $this->all->firstWhere('id', $id);
+                $x && $planNames[$this->short($x->display_name)] = true;
+            }
             $old = array_values(array_filter(array_map('intval', (array) ($group->menu_destination_ids ?? [])), fn ($id) => $this->all->contains('id', $id)));
+            $old = array_values(array_filter($old, fn ($id) => in_array($id, $ids, true) || ! isset($planNames[$this->short((string) $this->all->firstWhere('id', $id)?->display_name)])));
+            $before = array_map('intval', (array) ($group->menu_destination_ids ?? []));
             // the chosen ones first in the plan order; what was added by hand stays after them
             $merged = array_values(array_unique(array_merge($ids, $old)));
-            if ($merged !== $old) {
+            if ($merged !== $before) {
                 $this->log[] = '✓ '.$group->display_name.': '.count($ids).' '.__('destinations / places in the menu');
                 if ($this->apply && $group->exists) {
                     $group->menu_destination_ids = $merged;
                     $group->save();
                 }
             }
+        }
+
+        if ($this->apply) {   // the website gets the destinations again (also when nothing changed here)
+            \App\Services\Website\WebsiteNotifier::metaChanged($this->agencyId);
         }
 
         return $this->log;
@@ -103,7 +115,31 @@ class MenuStructure
 
     protected function find(GroupType $type, string $name): ?Group
     {
-        return $this->all->first(fn ($x) => $x->type === $type && $this->norm($x->display_name) === $this->norm($name));
+        return $this->best($this->all->filter(fn ($x) => $x->type === $type && $this->norm($x->display_name) === $this->norm($name)));
+    }
+
+    /** Of more records with the same name: the one in use (active, with sub-items and offers) */
+    protected function best(Collection $list): ?Group
+    {
+        if ($list->count() > 1) {
+            $this->log[] = '⚠ '.__('Same name more times').': '.$list->first()->display_name.' (#'.$list->pluck('id')->implode(', #').')';
+        }
+
+        return $list->sortByDesc(fn ($x) => [(int) $x->is_active, $this->uses($x)])->first();
+    }
+
+    protected function uses(Group $g): int
+    {
+        if (! $g->exists) {
+            return 0;
+        }
+        $n = $this->all->where('parent_id', $g->id)->count() * 10;
+        foreach ([\App\Models\Accommodation::class, \App\Models\Tour::class] as $m) {
+            $n += $m::withoutGlobalScopes()->where(fn ($q) => $q->where('destination_id', $g->id)->orWhere('place_id', $g->id))->count();
+        }
+        $n += \App\Models\Event::withoutGlobalScopes()->where('destination_id', $g->id)->count();
+
+        return $n;
     }
 
     /** a destination / place with this name (or its short name) under the country */
@@ -111,8 +147,8 @@ class MenuStructure
     {
         $names = array_unique([$this->norm($name), $this->short($name)]);
         foreach ([fn ($x) => $this->norm($x->display_name), fn ($x) => $this->short($x->display_name)] as $key) {
-            $hit = $this->all->first(fn ($x) => $x->id !== $country->id && in_array($x->type, [GroupType::Destination, GroupType::Place], true)
-                && in_array($key($x), $names, true) && $this->isUnder($x, $country));
+            $hit = $this->best($this->all->filter(fn ($x) => $x->id !== $country->id && in_array($x->type, [GroupType::Destination, GroupType::Place], true)
+                && in_array($key($x), $names, true) && $this->isUnder($x, $country)));
             if ($hit) {
                 return $hit;
             }
