@@ -2298,5 +2298,11 @@
     "The menu is arranged – check it and click \"Save to website\".": "Менито е наредено – проверете го и кликнете „Зачувај на сајтот“.",
     "Not found (make it in the app / WordPress first): :list": "Не е пронајдено (прво направете го во апликацијата / WordPress): :list",
     "List": "Листа",
-    "Pages": "Страници"
+    "Pages": "Страници",
+    "Collapse all": "Скриј ги сите под-ставки",
+    "Expand all": "Прикажи ги сите",
+    "Show the sub-items": "Прикажи ги под-ставките",
+    "Hide the sub-items": "Скриј ги под-ставките",
+    ":count sub-item|:count sub-items": ":count под-ставка|:count под-ставки",
+    "under": "под"
 }

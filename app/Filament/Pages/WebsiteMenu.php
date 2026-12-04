@@ -612,6 +612,20 @@ class WebsiteMenu extends Page
         $list = collect($g['items'] ?? [])->filter(fn ($i) => $q === '' || str_contains(mb_strtolower(($i['path'] ?? '').' '.$i['title']), $q))->take(300)
             ->map(fn ($i) => $i + ['pk' => self::pickKey($g, $i)])->values()->all();
 
-        return ['clients' => $this->clients(), 'group' => $g, 'list' => $list, 'sources' => collect($sources)->map(fn ($s) => ['key' => $s['key'], 'label' => $s['label'], 'n' => count($s['items'] ?? [])])->all()];
+        // the tree: ancestors of every row (to fold), number of sub-items, the parent's name
+        $tree = [];
+        $stack = [];
+        foreach ($this->items as $r) {
+            $d = (int) $r['depth'];
+            $stack = array_slice($stack, 0, $d);
+            $anc = array_column($stack, 'key');
+            $tree[$r['key']] = ['anc' => $anc, 'kids' => 0, 'parent' => $stack ? end($stack)['title'] : null];
+            if ($stack) {
+                $tree[end($stack)['key']]['kids']++;
+            }
+            $stack[$d] = $r;
+        }
+
+        return ['clients' => $this->clients(), 'group' => $g, 'list' => $list, 'tree' => $tree, 'sources' => collect($sources)->map(fn ($s) => ['key' => $s['key'], 'label' => $s['label'], 'n' => count($s['items'] ?? [])])->all()];
     }
 }
