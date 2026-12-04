@@ -475,7 +475,8 @@ class WebsiteMenu extends Page
 
             return null;
         };
-        $new = fn (array $r) => ['key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'target' => '', 'classes' => '', 'original' => $r['title'], 'object_id' => 0, 'url' => ''] + $r;
+        // (the given values win over the defaults: before, the link, id and "automatic" mark were lost)
+        $new = fn (array $r) => $r + ['key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'target' => '', 'classes' => '', 'original' => $r['title'], 'object_id' => 0, 'url' => ''];
         $archive = function (string $pt, string $title) use ($src, $new) {
             $a = $src('archives')->first(fn ($x) => ($x['object'] ?? '') === $pt && ($x['type'] ?? '') !== 'custom');
 

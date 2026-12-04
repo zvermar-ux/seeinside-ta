@@ -5,7 +5,7 @@
         .wm-row{display:flex;align-items:center;gap:.4rem;padding:.35rem .5rem;border:1px solid rgb(var(--gray-300));border-radius:.35rem;background:rgb(var(--gray-50));margin-bottom:.4rem;max-width:560px}
         .wm-row:hover{border-color:rgb(var(--gray-400));background:#fff}
         .dark .wm-row{background:rgb(var(--gray-900));border-color:rgb(var(--gray-700))}
-        .wm-row input.wm-title{flex:1;font-size:.9rem;min-width:0;border:1px solid transparent;border-radius:.4rem;padding:.3rem .45rem;font-weight:600;background:transparent}
+        .wm-row input.wm-title{flex:1 1 140px;font-size:.9rem;min-width:0;border:1px solid transparent;border-radius:.4rem;padding:.3rem .45rem;font-weight:600;background:transparent}
         .wm-row input.wm-title:hover,.wm-row input.wm-title:focus{border-color:rgb(var(--gray-300));background:rgb(var(--gray-50))}
         .dark .wm-row input.wm-title:focus{background:rgb(var(--gray-800))}
         .wm-kind{font-size:.72rem;color:rgb(var(--gray-500));white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
@@ -100,7 +100,7 @@
                 <div class="wm-row {{ $r['depth'] ? 'is-sub' : '' }}" wire:key="row-{{ $r['key'] }}" data-d="{{ min(1, (int) $r['depth']) }}" style="margin-left:{{ $r['depth'] * 32 }}px" x-show="! hidden(@js($t['anc']))"
                      draggable="true" @dragstart="start($event, '{{ $r['key'] }}')" @dragover="move($event, '{{ $r['key'] }}', {{ (int) $r['depth'] }})" @drop.prevent="drop()"
                      :class="{ 'is-dragging': drag === '{{ $r['key'] }}', 'is-over-before': over === '{{ $r['key'] }}' && where === 'before', 'is-over-after': over === '{{ $r['key'] }}' && where === 'after' }"
-                     :style="over === '{{ $r['key'] }}' ? '--wm-d:' + (depth * 32 - {{ $r['depth'] * 32 }}) + 'px' : ''">
+                     :style="over === '{{ $r['key'] }}' ? { '--wm-d': (depth * 32 - {{ $r['depth'] * 32 }}) + 'px' } : {}">
                     <span class="wm-handle" title="{{ __('Drag') }}"><x-filament::icon icon="heroicon-m-bars-3" class="h-4 w-4"/></span>
                     @if ($t['kids'])
                         <button type="button" class="wm-fold" @click="fold('{{ $r['key'] }}')" :title="isFolded('{{ $r['key'] }}') ? @js(__('Show the sub-items')) : @js(__('Hide the sub-items'))">
@@ -112,7 +112,7 @@
                     @endif
                     <input class="wm-title" type="text" wire:model.blur="items.{{ $i }}.title" title="{{ $r['original'] ? __('Original name') . ': ' . $r['original'] : '' }}" draggable="false" @dragstart.prevent.stop>
                     @if ($r['type'] === 'custom')
-                        <input class="wm-in wm-url" style="max-width:200px;padding:.2rem .4rem" type="text" wire:model.blur="items.{{ $i }}.url" draggable="false" @dragstart.prevent.stop>
+                        <input class="wm-in wm-url" style="flex:0 1 170px;min-width:90px;padding:.2rem .4rem" type="text" wire:model.blur="items.{{ $i }}.url" draggable="false" @dragstart.prevent.stop>
                     @endif
                     @if ($t['kids'])<span class="wm-kids" x-show="isFolded('{{ $r['key'] }}')">{{ trans_choice(':count sub-item|:count sub-items', $t['kids']) }}</span>@endif
                     <span class="wm-kind">{{ $r['kind'] }}</span>
