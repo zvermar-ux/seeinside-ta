@@ -114,13 +114,13 @@ class STA_Menu_Api
 
                 return implode(' › ', $n);
             };
-            $list = array_map(fn ($t) => ['id' => $t->term_id, 'title' => $t->name, 'path' => $path($t), 'url' => (string) get_term_link($t)], $terms);
+            $list = array_map(fn ($t) => ['id' => $t->term_id, 'title' => html_entity_decode($t->name, ENT_QUOTES, 'UTF-8'), 'path' => html_entity_decode($path($t), ENT_QUOTES, 'UTF-8'), 'url' => (string) get_term_link($t)], $terms);
             usort($list, fn ($a, $b) => strcmp($a['path'], $b['path']));
             $out[] = ['key' => $tax, 'label' => $def['plural'], 'type' => 'taxonomy', 'object' => $tax, 'items' => $list];
         }
         $cats = get_terms(['taxonomy' => 'category', 'hide_empty' => false]);
         if (is_array($cats) && $cats) {
-            $out[] = ['key' => 'category', 'label' => __('Blog categories', 'seeinside-travel'), 'type' => 'taxonomy', 'object' => 'category', 'items' => array_map(fn ($t) => ['id' => $t->term_id, 'title' => $t->name], $cats)];
+            $out[] = ['key' => 'category', 'label' => __('Blog categories', 'seeinside-travel'), 'type' => 'taxonomy', 'object' => 'category', 'items' => array_map(fn ($t) => ['id' => $t->term_id, 'title' => html_entity_decode($t->name, ENT_QUOTES, 'UTF-8')], $cats)];
         }
 
         return $out;

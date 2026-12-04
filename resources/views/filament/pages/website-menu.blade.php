@@ -145,7 +145,7 @@
                     <div class="wm-list">
                         @forelse ($list as $it)
                             @php($pk = $it['pk'])
-                            <label wire:key="pick-{{ $addGroup }}-{{ $pk }}"><input type="checkbox" wire:model="addPick.{{ $pk }}"> <span>{{ $it['path'] ?? $it['title'] }}</span></label>
+                            <label wire:key="pick-{{ $addGroup }}-{{ $pk }}"><input type="checkbox" wire:model="addPick.k{{ $pk }}"> <span>{{ $it['path'] ?? $it['title'] }}</span></label>
                         @empty
                             <p style="color:rgb(var(--gray-500));font-size:.85rem;padding:.4rem">{{ __('Nothing found.') }}</p>
                         @endforelse

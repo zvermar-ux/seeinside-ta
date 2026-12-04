@@ -296,7 +296,14 @@ class WebsiteMenu extends Page
         if (! $g) {
             return;
         }
-        $picked = array_keys(array_filter($this->addPick));
+        // keys are "k" + id (a bare number made Livewire build a huge list and never matched)
+        $picked = array_map(fn ($k) => preg_replace('/^k/', '', (string) $k), array_keys(array_filter($this->addPick)));
+        if (! $picked) {
+            \Filament\Notifications\Notification::make()->title(__('Tick at least one item first.'))->warning()->send();
+
+            return;
+        }
+        $added = 0;
         $only = self::onlyOptions()[$this->addOnly] ?? null;
         foreach ((array) $g['items'] as $it) {
             if (! in_array(self::pickKey($g, $it), $picked, true)) {
@@ -313,8 +320,12 @@ class WebsiteMenu extends Page
                     'kind' => $g['label'].' · '.$only] + $row;
             }
             $this->items[] = $row;
+            $added++;
         }
         $this->addPick = [];
+        if ($added) {
+            \Filament\Notifications\Notification::make()->title(trans_choice(':count item added at the bottom of the menu – drag it into place and save.|:count items added at the bottom of the menu – drag them into place and save.', $added, ['count' => $added]))->success()->send();
+        }
         $this->dirty = true;
     }
 

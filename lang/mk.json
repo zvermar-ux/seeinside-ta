@@ -2304,5 +2304,7 @@
     "Show the sub-items": "Прикажи ги под-ставките",
     "Hide the sub-items": "Скриј ги под-ставките",
     ":count sub-item|:count sub-items": ":count под-ставка|:count под-ставки",
-    "under": "под"
+    "under": "под",
+    "Tick at least one item first.": "Прво штиклирај барем една ставка.",
+    ":count item added at the bottom of the menu – drag it into place and save.|:count items added at the bottom of the menu – drag them into place and save.": ":count ставка е додадена најдолу во менито – повлечи ја на место и зачувај.|:count ставки се додадени најдолу во менито – повлечи ги на место и зачувај."
 }

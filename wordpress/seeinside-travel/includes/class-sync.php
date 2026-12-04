@@ -654,6 +654,23 @@ class STA_Sync
         return $found && ! is_wp_error($found) ? (int) $found[0] : null;
     }
 
+    /** Terms that came from SeeInside and were deleted there: removed here too (terms made in WordPress stay) */
+    protected static function prune_terms(string $tax, array $keep): void
+    {
+        $terms = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'meta_key' => 'sta_id', 'fields' => 'ids']);
+        if (! is_array($terms)) {
+            return;
+        }
+        $keep = array_flip($keep);
+        foreach ($terms as $tid) {
+            $rid = (int) get_term_meta($tid, 'sta_id', true);
+            if ($rid && ! isset($keep[$rid])) {
+                wp_delete_term($tid, $tax);
+            }
+        }
+        update_option('sta_automenu_v', time());
+    }
+
     /** Destinations, groups, agency info, departure places, flights (from /meta) */
     public static function sync_meta(?array $body = null): void
     {
@@ -669,6 +686,9 @@ class STA_Sync
             $items = $body[$key] ?? [];
             // parents first
             usort($items, fn ($a, $b) => (int) ! empty($a['parent_id']) <=> (int) ! empty($b['parent_id']));
+            if (isset($body[$key]) && is_array($body[$key])) {
+                self::prune_terms($tax, array_map(fn ($g) => (int) $g['id'], $items));
+            }
             foreach ($items as $g) {
                 $termId = self::term($tax, ['id' => $g['id'], 'name' => $g['name'], 'parent_id' => $g['parent_id'] ?? null]);
                 if ($termId) {
