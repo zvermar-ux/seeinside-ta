@@ -599,6 +599,20 @@ class WebsiteMenu extends Page
             ->success()->persistent()->send();
     }
 
+    /** Destinations / places / groups with the same name made more times → one (offers and sub-items move to it) */
+    public function mergeDuplicates(): void
+    {
+        $client = $this->clientId ? ApiClient::find($this->clientId) : null;
+        $agency = $client?->agency_id ?? Auth::user()->agency_id;
+        if (! $agency) {
+            return;
+        }
+        $log = (new \App\Services\Website\GroupMerger((int) $agency))->run();
+        Notification::make()->title($log ? __('Duplicates merged – the website gets them by itself.') : __('No duplicates found.'))
+            ->body($log ? new \Illuminate\Support\HtmlString(implode('<br>', array_map('e', array_slice($log, 0, 40))).(count($log) > 40 ? '<br>…' : '')) : null)
+            ->success()->persistent()->send();
+    }
+
     protected function pushOr(array &$out, ?array $rows, array &$missing, string $name): void
     {
         if ($rows) {

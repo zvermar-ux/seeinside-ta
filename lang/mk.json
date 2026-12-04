@@ -2321,5 +2321,9 @@
     "destinations / places in the menu": "дестинации / места во менито",
     "duplicate, empty": "дупликат, празно",
     "was not active – switched on": "не беше активна – вклучена",
-    "Same name more times": "Исто име повеќе пати"
+    "Same name more times": "Исто име повеќе пати",
+    "Merge duplicates": "Спои дупликати",
+    "Merge destinations / places / groups with the same name (e.g. two „Црна Гора“) into one? The one in use stays; offers and sub-items of the others move to it, the others are deleted. This cannot be undone.": "Да ги спојам дестинациите / местата / групите со исто име (на пр. две „Црна Гора“) во една? Останува таа што се користи; понудите и под-ставките од другите се префрлаат на неа, а другите се бришат. Ова не може да се врати.",
+    "Duplicates merged – the website gets them by itself.": "Дупликатите се споени – сајтот ги добива сам.",
+    "No duplicates found.": "Нема дупликати."
 }

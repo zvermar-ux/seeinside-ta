@@ -408,3 +408,13 @@ Artisan::command('website:menu-structure {agency : agency id} {--apply : make th
         $this->comment('Nothing was changed. Run with --apply to make them.');
     }
 })->purpose('Make the destinations / resorts of the menu plan (Лето 2027, Зима 26/27) in Groups & destinations');
+
+Artisan::command('website:merge-duplicates {agency : agency id} {--apply : merge them (without it only shows what would be merged)}', function () {
+    $log = (new \App\Services\Website\GroupMerger((int) $this->argument('agency'), (bool) $this->option('apply')))->run();
+    foreach ($log ?: ['No duplicates.'] as $l) {
+        $this->line($l);
+    }
+    if (! $this->option('apply')) {
+        $this->comment('Nothing was changed. Run with --apply to merge.');
+    }
+})->purpose('Merge destinations / places / groups with the same name');
