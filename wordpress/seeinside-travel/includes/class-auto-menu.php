@@ -132,7 +132,7 @@ class STA_Auto_Menu
         $pinned = [];
         $pos = [];
         if ($f['group']) {
-            foreach ((array) get_term_meta($f['group'], 'sta_menu_dest', true) as $rid) {
+            foreach (array_filter((array) get_term_meta($f['group'], 'sta_menu_dest', true)) as $rid) {
                 foreach (['sta_destination', 'sta_place'] as $tax) {
                     $found = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => (int) $rid, 'number' => 1]);
                     $t = is_array($found) ? ($found[0] ?? null) : null;
