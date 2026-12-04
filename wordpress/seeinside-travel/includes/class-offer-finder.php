@@ -224,6 +224,11 @@ class STA_Offer_Finder
         // autocomplete off: the browser must not bring back old ticks when the page is opened again (e.g. "Clear all filters")
         $h = '<form method="get" action="'.esc_url($action).'" data-sta-finder-form autocomplete="off">';
         $h .= '<input type="hidden" name="f_sort" value="'.esc_attr($f['sort']).'">';
+        foreach (['zakup', 'tip', 'grupa'] as $keep) {   // the list chosen in the menu stays when the filters are used
+            if (isset($_GET[$keep]) && $_GET[$keep] !== '') {   // phpcs:ignore
+                $h .= '<input type="hidden" name="'.$keep.'" value="'.esc_attr(sanitize_text_field(wp_unslash((string) $_GET[$keep]))).'">';   // phpcs:ignore
+            }
+        }
         $h .= '<div class="sta-ff sta-ff-q"><label class="sta-ff-search" for="sta-ofq-'.esc_attr($type).'">'.esc_html__('Search', 'seeinside-travel').'</label><div class="sta-ff-qbox">'
             .'<input type="search" id="sta-ofq-'.esc_attr($type).'" name="f_q" value="'.esc_attr($f['q']).'" placeholder="'.esc_attr($type === 'event' ? __('e.g. concert', 'seeinside-travel') : __('e.g. Istanbul', 'seeinside-travel')).'" autocomplete="off">'
             .'<button type="submit" aria-label="'.esc_attr__('Search', 'seeinside-travel').'">'.sta_icon('search').'</button></div></div>';

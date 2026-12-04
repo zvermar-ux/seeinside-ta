@@ -72,7 +72,7 @@ class STA_Menu_Api
     {
         $out = [];
         $pages = get_posts(['post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 500, 'orderby' => 'title', 'order' => 'ASC', 'suppress_filters' => true]);
-        $out[] = ['key' => 'page', 'label' => __('Pages', 'seeinside-travel'), 'type' => 'post_type', 'object' => 'page', 'items' => array_map(fn ($p) => ['id' => $p->ID, 'title' => $p->post_title], $pages)];
+        $out[] = ['key' => 'page', 'label' => __('Pages', 'seeinside-travel'), 'type' => 'post_type', 'object' => 'page', 'items' => array_map(fn ($p) => ['id' => $p->ID, 'title' => $p->post_title, 'url' => (string) get_permalink($p)], $pages)];
         $archives = [];
         foreach (STA_Schema::post_types() as $pt => $def) {
             if (! post_type_exists($pt)) {
@@ -83,6 +83,12 @@ class STA_Menu_Api
             if ($posts) {
                 $out[] = ['key' => $pt, 'label' => $def['plural'], 'type' => 'post_type', 'object' => $pt, 'items' => array_map(fn ($p) => ['id' => $p->ID, 'title' => $p->post_title], $posts)];
             }
+        }
+        // apartments: fixed rental (own / contract) and on request – lists of the apartments page
+        $acc = (string) get_post_type_archive_link('sta_hotel');
+        if ($acc) {
+            $archives[] = ['id' => 0, 'object' => 'sta_hotel', 'type' => 'custom', 'title' => __('Fixed rental apartments', 'seeinside-travel'), 'url' => add_query_arg('zakup', 'fiksen', $acc)];
+            $archives[] = ['id' => 0, 'object' => 'sta_hotel', 'type' => 'custom', 'title' => __('Apartments on request', 'seeinside-travel'), 'url' => add_query_arg('zakup', 'na-baranje', $acc)];
         }
         array_unshift($out, ['key' => 'archives', 'label' => __('Lists (all tours, all apartments …)', 'seeinside-travel'), 'type' => 'post_type_archive', 'object' => '', 'items' => $archives]);
         foreach (STA_Schema::taxonomies() as $tax => $def) {
@@ -108,7 +114,7 @@ class STA_Menu_Api
 
                 return implode(' › ', $n);
             };
-            $list = array_map(fn ($t) => ['id' => $t->term_id, 'title' => $t->name, 'path' => $path($t)], $terms);
+            $list = array_map(fn ($t) => ['id' => $t->term_id, 'title' => $t->name, 'path' => $path($t), 'url' => (string) get_term_link($t)], $terms);
             usort($list, fn ($a, $b) => strcmp($a['path'], $b['path']));
             $out[] = ['key' => $tax, 'label' => $def['plural'], 'type' => 'taxonomy', 'object' => $tax, 'items' => $list];
         }

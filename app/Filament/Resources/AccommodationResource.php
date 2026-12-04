@@ -56,6 +56,12 @@ class AccommodationResource extends Resource
         return __('Apartments & villas');
     }
 
+    /** Fixed rental (own / under contract) or on request */
+    public static function contractTypes(): array
+    {
+        return ['fixed' => __('Fixed rental (own / contract)'), 'on_request' => __('On request')];
+    }
+
     public static function getGloballySearchableAttributes(): array
     {
         return ['name', 'place', 'country'];
@@ -72,6 +78,9 @@ class AccommodationResource extends Resource
                             Forms\Components\TextInput::make('name')->label(__('Name'))->required()->maxLength(255)->columnSpanFull(),
                             Forms\Components\ToggleButtons::make('type')->label(__('Type'))->options(AccommodationType::class)
                                 ->inline()->required()->default(AccommodationType::Apartment->value)->columnSpanFull(),
+                            Forms\Components\ToggleButtons::make('contract_type')->label(__('Rental'))->inline()->required()->default('fixed')->columnSpanFull()
+                                ->options(self::contractTypes())->colors(['fixed' => 'success', 'on_request' => 'warning'])
+                                ->helperText(__('Fixed rental: own apartments or under contract (fixed allotment). On request: we ask the owner / partner for every booking. On the website they can be listed separately (menu: "Fixed rental apartments" / "Apartments on request").')),
                             Forms\Components\Select::make('stars')->label(__('Category'))
                                 ->options([1 => '★', 2 => '★★', 3 => '★★★', 4 => '★★★★', 5 => '★★★★★']),
                             Forms\Components\Select::make('tour_operator_id')->label(__('Tour operator'))
@@ -229,6 +238,8 @@ class AccommodationResource extends Resource
                     ->description(fn (Accommodation $r) => collect([$r->place, $r->country])->filter()->implode(' · '))
                     ->extraAttributes(['style' => 'min-width:14rem']),
                 Tables\Columns\TextColumn::make('type')->label(__('Type'))->badge(),
+                Tables\Columns\TextColumn::make('contract_type')->label(__('Rental'))->badge()->toggleable()
+                    ->formatStateUsing(fn ($state) => self::contractTypes()[$state] ?? $state)->color(fn ($state) => $state === 'on_request' ? 'warning' : 'success'),
                 Tables\Columns\TextColumn::make('stars')->label(__('Cat.'))->formatStateUsing(fn ($state) => $state ? str_repeat('★', (int) $state) : '')->color('warning'),
                 Tables\Columns\TextColumn::make('destination.name')->label(__('Destination'))->placeholder('—')->toggleable(),
                 Tables\Columns\TextColumn::make('rooms_count')->label(__('Rooms'))->badge()->color('gray'),
@@ -262,6 +273,7 @@ class AccommodationResource extends Resource
             ->filters([
                 AgencyField::filter(),
                 Tables\Filters\SelectFilter::make('type')->label(__('Type'))->options(AccommodationType::class),
+                Tables\Filters\SelectFilter::make('contract_type')->label(__('Rental'))->options(self::contractTypes()),
                 Tables\Filters\TernaryFilter::make('aries')->label(__('Linked to Aries'))
                     ->visible(fn () => SupplierConnection::query()->where('provider', \App\Enums\SupplierProvider::Mcs->value)->exists())
                     ->queries(

@@ -242,6 +242,8 @@ class CatalogPresenter
             'slug' => $a->slug,
             'name' => $a->name,
             'accommodation_type' => ['value' => $a->type?->value, 'label' => $a->type?->labels()],
+            // fixed rental (own / contract) or on request – separate lists on the website
+            'contract_type' => $a->contract_type ?: 'fixed',
             'has_transport' => $a->hasTransport(),
             'transport_type' => $a->hasTransport() ? ($a->transport['type'] ?? 'bus') : null,
             'beach_m' => $a->distance_beach_m,

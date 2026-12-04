@@ -176,7 +176,9 @@ class STA_Listings
         $c['design'] = $c['own_design'] ? STA_Cards::sanitize($source, is_array($in['design'] ?? null) ? $in['design'] : (array) $d['design']) : [];
         // picked by hand
         $pick = array_key_exists('pick', $in) ? (is_array($in['pick']) ? $in['pick'] : explode(',', (string) $in['pick'])) : (array) $d['pick'];
-        if (STA_Items::kind($source) === 'api') {
+        if (STA_Items::kind($source) === 'mixed') {
+            $pick = array_values(array_unique(array_filter(array_map(fn ($v) => preg_match('/^[ph]:[0-9A-Za-z:\-_]+$/', (string) $v) ? (string) $v : '', $pick))));
+        } elseif (STA_Items::kind($source) === 'api') {
             $pick = array_values(array_unique(array_filter(array_map(fn ($v) => preg_replace('/[^0-9A-Za-z:\-_]/', '', (string) $v), $pick))));
         } elseif (STA_Items::kind($source) === 'post') {
             $pick = array_values(array_unique(array_filter(array_map('intval', $pick))));

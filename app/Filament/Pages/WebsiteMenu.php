@@ -49,6 +49,9 @@ class WebsiteMenu extends Page
 
     public string $addSearch = '';
 
+    /** destinations / places / groups added "only for": '' all | accommodation | tour | event */
+    public string $addOnly = '';
+
     public array $addPick = [];
 
     public string $customTitle = '';
@@ -294,19 +297,107 @@ class WebsiteMenu extends Page
             return;
         }
         $picked = array_keys(array_filter($this->addPick));
+        $only = self::onlyOptions()[$this->addOnly] ?? null;
         foreach ((array) $g['items'] as $it) {
-            $pk = $g['type'] === 'post_type_archive' ? 'a:'.$it['object'] : (string) $it['id'];
-            if (! in_array($pk, $picked, true)) {
+            if (! in_array(self::pickKey($g, $it), $picked, true)) {
                 continue;
             }
-            $this->items[] = [
+            $row = [
                 'key' => 'n'.Str::random(8), 'id' => 0, 'depth' => 0, 'title' => (string) $it['title'],
-                'type' => $g['type'], 'object' => $g['type'] === 'post_type_archive' ? $it['object'] : $g['object'], 'object_id' => (int) $it['id'],
+                'type' => $it['type'] ?? $g['type'], 'object' => ($it['type'] ?? '') === 'custom' ? 'custom' : ($g['type'] === 'post_type_archive' ? $it['object'] : $g['object']), 'object_id' => ($it['type'] ?? '') === 'custom' ? 0 : (int) $it['id'],
                 'url' => (string) ($it['url'] ?? ''), 'target' => '', 'classes' => '', 'kind' => (string) $g['label'], 'original' => (string) $it['title'],
             ];
+            // "Greece" only for apartments: a link to the destination page with only its apartments (same design)
+            if ($only && $g['type'] === 'taxonomy' && ! empty($it['url'])) {
+                $row = ['type' => 'custom', 'object' => 'custom', 'object_id' => 0, 'url' => $it['url'].(str_contains($it['url'], '?') ? '&' : '?').'tip='.$this->addOnly,
+                    'kind' => $g['label'].' · '.$only] + $row;
+            }
+            $this->items[] = $row;
         }
         $this->addPick = [];
         $this->dirty = true;
+    }
+
+    public static function onlyOptions(): array
+    {
+        return ['accommodation' => __('only apartments'), 'tour' => __('only tours'), 'event' => __('only events')];
+    }
+
+    /** Key of an item in the "Add to menu" list */
+    public static function pickKey(array $g, array $it): string
+    {
+        if (($it['type'] ?? '') === 'custom') {
+            return 'u:'.substr(md5((string) ($it['url'] ?? '')), 0, 10);
+        }
+
+        return $g['type'] === 'post_type_archive' ? 'a:'.$it['object'] : (string) $it['id'];
+    }
+
+    /** Drag and drop: $key goes before / after $target, at the depth shown by how far right it was dropped */
+    public function dropItem(string $key, string $target, string $where, int $depth): void
+    {
+        $i = $this->idx($key);
+        if ($i === null || $key === $target) {
+            return;
+        }
+        $n = $this->block($i);
+        $blockKeys = array_column(array_slice($this->items, $i, $n), 'key');
+        if (in_array($target, $blockKeys, true)) {
+            return;   // not into itself
+        }
+        $block = array_splice($this->items, $i, $n);
+        $j = $this->idx($target);
+        if ($j === null) {
+            array_splice($this->items, $i, 0, $block);
+
+            return;
+        }
+        $td = (int) $this->items[$j]['depth'];
+        if ($where === 'before') {
+            $at = $j;
+        } else {
+            $at = $depth > $td ? $j + 1 : $j + $this->block($j);
+        }
+        $prev = $at > 0 ? (int) $this->items[$at - 1]['depth'] : -1;
+        $depth = max(0, min($depth, $prev + 1, 4));
+        $delta = $depth - (int) $block[0]['depth'];
+        foreach ($block as &$r) {
+            $r['depth'] = max(0, (int) $r['depth'] + $delta);
+        }
+        unset($r);
+        array_splice($this->items, $at, 0, $block);
+        $this->normalize();
+        $this->dirty = true;
+    }
+
+    /** A row is at most one level deeper than the row above */
+    protected function normalize(): void
+    {
+        $prev = -1;
+        foreach ($this->items as &$r) {
+            $r['depth'] = max(0, min((int) $r['depth'], $prev + 1));
+            $prev = $r['depth'];
+        }
+        unset($r);
+    }
+
+    /** "Destinations automatically" on a group (Summer 2027) or a list (Apartments): the countries and regions with offers fill in by themselves */
+    public function toggleAuto(string $key): void
+    {
+        $i = $this->idx($key);
+        if ($i === null) {
+            return;
+        }
+        $cls = array_values(array_filter(preg_split('/\s+/', (string) ($this->items[$i]['classes'] ?? ''))));
+        $cls = in_array('sta-auto-dest', $cls, true) ? array_values(array_diff($cls, ['sta-auto-dest'])) : array_merge($cls, ['sta-auto-dest']);
+        $this->items[$i]['classes'] = implode(' ', $cls);
+        $this->dirty = true;
+    }
+
+    public static function canAuto(array $r): bool
+    {
+        return ($r['type'] === 'taxonomy' && $r['object'] === 'sta_group') || $r['type'] === 'post_type_archive'
+            || ($r['type'] === 'custom' && preg_match('~[?&](zakup|tip|grupa)=~', (string) $r['url']));
     }
 
     public function addCustom(): void
@@ -387,7 +478,8 @@ class WebsiteMenu extends Page
         $sources = $this->sources();
         $g = collect($sources)->firstWhere('key', $this->addGroup);
         $q = mb_strtolower(trim($this->addSearch));
-        $list = collect($g['items'] ?? [])->filter(fn ($i) => $q === '' || str_contains(mb_strtolower(($i['path'] ?? '').' '.$i['title']), $q))->take(300)->values()->all();
+        $list = collect($g['items'] ?? [])->filter(fn ($i) => $q === '' || str_contains(mb_strtolower(($i['path'] ?? '').' '.$i['title']), $q))->take(300)
+            ->map(fn ($i) => $i + ['pk' => self::pickKey($g, $i)])->values()->all();
 
         return ['clients' => $this->clients(), 'group' => $g, 'list' => $list, 'sources' => collect($sources)->map(fn ($s) => ['key' => $s['key'], 'label' => $s['label'], 'n' => count($s['items'] ?? [])])->all()];
     }

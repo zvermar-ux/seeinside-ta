@@ -16,6 +16,8 @@ class STA_Items
             'tour' => [__('Organized tours', 'seeinside-travel'), 'post', 'sta_tour'],
             'accommodation' => [__('Apartments', 'seeinside-travel'), 'post', 'sta_hotel'],
             'api_hotel' => [__('Hotels (API)', 'seeinside-travel'), 'api', ''],
+            // picked by hand from both: apartments / hotels of the agency and hotels of the booking systems (p:123, h:hotel-id)
+            'mixed' => [__('Hotels & apartments (picked)', 'seeinside-travel'), 'mixed', ''],
             'event' => [__('Events', 'seeinside-travel'), 'post', 'sta_event'],
             'visa' => [__('Visas', 'seeinside-travel'), 'post', 'sta_visa'],
             'custom' => [__('Other offers', 'seeinside-travel'), 'post', 'sta_offer'],
@@ -85,6 +87,8 @@ class STA_Items
                 return self::paged(array_map([self::class, 'from_slide'], (array) get_option('sta_slider', [])), $limit, $page);
             case 'api':
                 return self::load_api($q, $limit, $page);
+            case 'mixed':
+                return self::load_mixed($q, $limit, $page);
         }
 
         $args = [
@@ -188,6 +192,32 @@ class STA_Items
         $it['currency'] = get_option('sta_meta', [])['agency']['currency'] ?? 'EUR';
 
         return apply_filters('sta_item', $it, null, $h);
+    }
+
+    /** Picked apartments / offers (p:id) and booking-system hotels (h:id), in the picked order */
+    protected static function load_mixed(array $q, int $limit, int $page): array
+    {
+        $ids = array_values(array_filter(array_map('strval', (array) ($q['ids'] ?? []))));
+        $hotelIds = array_values(array_map(fn ($v) => substr($v, 2), array_filter($ids, fn ($v) => str_starts_with($v, 'h:'))));
+        $hotels = [];
+        if ($hotelIds) {
+            foreach (self::load_api(['ids' => $hotelIds, 'api' => []], 100, 1)['items'] as $it) {
+                $hotels[substr((string) $it['key'], 4)] = $it;
+            }
+        }
+        $all = [];
+        foreach ($ids as $v) {
+            if (str_starts_with($v, 'p:')) {
+                $id = (int) substr($v, 2);
+                if ($id && get_post_status($id) === 'publish' && ($it = self::from_post($id))) {
+                    $all[] = $it;
+                }
+            } elseif (str_starts_with($v, 'h:') && isset($hotels[substr($v, 2)])) {
+                $all[] = $hotels[substr($v, 2)];
+            }
+        }
+
+        return self::paged($all, $limit, $page);
     }
 
     protected static function paged(array $all, int $limit, int $page): array

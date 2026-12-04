@@ -115,7 +115,7 @@ class STA_Term_Page
         return null;
     }
 
-    protected static function name(WP_Term $t): string
+    public static function name(WP_Term $t): string
     {
         return sta_lang() === 'en' ? (get_term_meta($t->term_id, 'name_en', true) ?: $t->name) : $t->name;
     }
@@ -403,12 +403,19 @@ class STA_Term_Page
             foreach ($kids as $k) {
                 $img = get_term_meta($k->term_id, 'sta_image', true);
                 $n = self::count($k);
-                $h .= '<a class="sta-dest" href="'.esc_url(get_term_link($k)).'"'.($img ? ' style="background-image:url(\''.esc_url($img).'\')"' : '').'><span>'.esc_html(self::name($k)).'</span><small>'.esc_html(sprintf(_n('%d offer', '%d offers', $n, 'seeinside-travel'), $n)).'</small></a>';
+                $h .= '<a class="sta-dest" href="'.esc_url(add_query_arg(array_filter(['tip' => sanitize_key((string) ($_GET['tip'] ?? '')), 'grupa' => sanitize_title((string) ($_GET['grupa'] ?? ''))]), get_term_link($k))).'"'.($img ? ' style="background-image:url(\''.esc_url($img).'\')"' : '').'><span>'.esc_html(self::name($k)).'</span><small>'.esc_html(sprintf(_n('%d offer', '%d offers', $n, 'seeinside-travel'), $n)).'</small></a>';
             }
             $h .= '</div></section>';
         }
         $attr = ['sta_destination' => 'destination', 'sta_place' => 'place', 'sta_group' => 'group', 'sta_tour_type' => 'tour_type', 'sta_event_category' => 'category', 'sta_country' => 'country'][$t->taxonomy] ?? null;
         $types = array_map('trim', explode(',', $a['types']));
+        // from the menu: only one kind (?tip=accommodation – "Greece" under Apartments) and / or one group (?grupa=leto-2027)
+        $tip = sanitize_key((string) ($_GET['tip'] ?? ''));   // phpcs:ignore
+        if (isset(STA_Schema::TYPES[$tip])) {
+            $types = [$tip];
+        }
+        $grupa = sanitize_title(rawurldecode((string) ($_GET['grupa'] ?? '')));   // phpcs:ignore
+        $grupa = $grupa !== '' && get_term_by('slug', $grupa, 'sta_group') ? $grupa : '';
         $titles = ['tour' => $a['title_tour'] ?: __('Organized tours', 'seeinside-travel'), 'accommodation' => $a['title_accommodation'] ?: __('Apartments', 'seeinside-travel'), 'event' => $a['title_event'] ?: __('Events', 'seeinside-travel')];
         $slug = rawurldecode($t->slug);
         foreach ($types as $type) {
@@ -425,7 +432,7 @@ class STA_Term_Page
                 $preset = match ($t->taxonomy) {
                     'sta_destination' => ['destination' => $slug], 'sta_place' => ['place' => $slug], 'sta_hotel_type' => ['type' => $slug], 'sta_group' => ['group' => $slug], default => [],
                 };
-                $h .= '<section class="sta sta-term-sec">'.$head($titles[$type]).STA_Finder::shortcode($preset + ['columns' => $a['columns']]).'</section>';
+                $h .= '<section class="sta sta-term-sec">'.$head($titles[$type]).STA_Finder::shortcode($preset + ($grupa ? ['group' => $grupa] : []) + ['columns' => $a['columns']]).'</section>';
                 continue;
             }
             if ($type === 'tour' || $type === 'event') {
@@ -434,7 +441,7 @@ class STA_Term_Page
                 $preset = match ($t->taxonomy) {
                     'sta_destination' => ['destination' => $slug], 'sta_place' => ['place' => $slug], 'sta_group' => ['group' => $slug], $kindTax => ['kind' => $slug], default => [],
                 };
-                $h .= '<section class="sta sta-term-sec">'.$head($titles[$type]).STA_Offer_Finder::shortcode($preset + ['type' => $type, 'columns' => $a['columns']]).'</section>';
+                $h .= '<section class="sta sta-term-sec">'.$head($titles[$type]).STA_Offer_Finder::shortcode($preset + ($grupa ? ['group' => $grupa] : []) + ['type' => $type, 'columns' => $a['columns']]).'</section>';
                 continue;
             }
             if (! $attr) {

@@ -4594,3 +4594,12 @@ msgstr "Фотографија од понудите во листата (гла
 
 msgid "Order of the photo: the one chosen in WordPress for the destination / place / group / type (Travel → … → edit → \"Photo of the page header\"), then the one from SeeInside, then this one. When there is none, a photo of the offers in the list is used."
 msgstr "Редослед на фотографијата: прво таа избрана во WordPress за дестинацијата / местото / групата / типот (Travel → … → уреди → „Фотографија во заглавието на страницата“), потоа таа од SeeInside, потоа оваа. Ако нема ниедна, се зема фотографија од понудите во листата."
+
+msgid "Fixed rental apartments"
+msgstr "Фиксен закуп апартмани"
+
+msgid "Apartments on request"
+msgstr "Апартмани на барање"
+
+msgid "Hotels & apartments (picked)"
+msgstr "Хотели и апартмани (по избор)"

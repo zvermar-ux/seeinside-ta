@@ -51,6 +51,7 @@ class STA_Finder
                 'stars' => (int) ($d['stars'] ?? 0), 'boards' => $boards,
                 'price' => $price !== null ? (float) $price : null, 'promo' => ! empty($d['promotions']['last_minute']) || ! empty($d['promotions']['first_minute']),
                 'date' => get_post_field('post_date', $id), 'order' => (int) get_post_field('menu_order', $id),
+                'contract' => ($d['contract_type'] ?? 'fixed') === 'on_request' ? 'on_request' : 'fixed',
                 // for the name search: the name plus destination, place, group and type names, in Latin letters
                 'hay' => self::norm(implode(' ', array_merge([get_the_title($id)], self::names($id, 'sta_destination'), self::names($id, 'sta_place'), self::names($id, 'sta_group'), self::names($id, 'sta_hotel_type')))),
             ];
@@ -132,12 +133,25 @@ class STA_Finder
             'group' => array_map($slug, (array) self::g('f_group', []) ?: array_filter([$atts['group'] ?? '', is_tax('sta_group') && ($qg = get_queried_object()) instanceof WP_Term ? $qg->slug : ''])), 'promo' => self::g('f_promo') === '1',
             'from' => self::g('f_from'), 'to' => self::g('f_to'), 'ad' => max(1, (int) self::g('f_ad', 2)), 'ch' => max(0, (int) self::g('f_ch', 0)),
             'sort' => self::g('f_sort', 'recommended'), 'q' => self::g('f_q'),
+            // ?zakup=fiksen | na-baranje (menu: "Fixed rental apartments" / "Apartments on request")
+            'contract' => self::contract((string) self::g('zakup', $atts['contract'] ?? '')),
         ];
+    }
+
+    /** "fiksen" / "fixed" → fixed, "na-baranje" / "on_request" → on_request */
+    public static function contract(string $v): string
+    {
+        $v = sanitize_title(rawurldecode($v));
+
+        return in_array($v, ['fiksen', 'fixed', 'fiksen-zakup', 'zakup'], true) ? 'fixed' : (in_array($v, ['na-baranje', 'on_request', 'on-request', 'baranje'], true) ? 'on_request' : '');
     }
 
     /** Does a hotel pass every filter except $skip (for the counts next to the options) */
     protected static function match(array $r, array $f, string $skip = ''): bool
     {
+        if (! empty($f['contract']) && ($r['contract'] ?? 'fixed') !== $f['contract']) {
+            return false;
+        }
         if ($skip !== 'type' && $f['type'] && ! array_intersect($f['type'], $r['types'])) {
             return false;
         }
@@ -266,6 +280,11 @@ class STA_Finder
         $action = strtok(remove_query_arg(['f_page']), '?');
         $h = '<form class="sta-finder-form" method="get" action="'.esc_url($action).'" data-sta-finder-form autocomplete="off">';
         $h .= '<input type="hidden" name="f_sort" value="'.esc_attr($f['sort']).'">';
+        foreach (['zakup', 'tip', 'grupa'] as $keep) {   // the list chosen in the menu stays when the filters are used
+            if (isset($_GET[$keep]) && $_GET[$keep] !== '') {   // phpcs:ignore
+                $h .= '<input type="hidden" name="'.$keep.'" value="'.esc_attr(sanitize_text_field(wp_unslash((string) $_GET[$keep]))).'">';   // phpcs:ignore
+            }
+        }
         // search by name or place – first, with a magnifier
         $h .= '<div class="sta-ff sta-ff-q"><label class="sta-ff-search" for="sta-fq">'.esc_html__('Search', 'seeinside-travel').'</label><div class="sta-ff-qbox">'
             .'<input type="search" id="sta-fq" name="f_q" value="'.esc_attr($f['q']).'" placeholder="'.esc_attr__('Name or place, e.g. Nidri', 'seeinside-travel').'" autocomplete="off">'

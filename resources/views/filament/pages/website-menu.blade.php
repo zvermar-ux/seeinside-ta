@@ -21,6 +21,14 @@
         .dark .wm-list label:hover{background:rgb(var(--gray-800))}
         .wm-in{width:100%;border:1px solid rgb(var(--gray-300));border-radius:.5rem;padding:.45rem .6rem;font-size:.875rem;background:transparent}
         .dark .wm-in{border-color:rgb(var(--gray-600))}
+        .wm-row{position:relative;cursor:grab}
+        .wm-row.is-dragging{opacity:.4}
+        .wm-row.is-over-before::before,.wm-row.is-over-after::after{content:"";position:absolute;left:var(--wm-d,0);right:0;height:3px;border-radius:3px;background:rgb(var(--primary-500))}
+        .wm-row.is-over-before::before{top:-4px}.wm-row.is-over-after::after{bottom:-4px}
+        .wm-handle{color:rgb(var(--gray-400));cursor:grab;display:grid;place-items:center}
+        .wm-auto{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;font-weight:600;padding:.2rem .5rem;border-radius:999px;border:1px solid rgb(var(--gray-300));color:rgb(var(--gray-500));white-space:nowrap}
+        .wm-auto.is-on{background:rgb(var(--primary-50));border-color:rgb(var(--primary-400));color:rgb(var(--primary-700))}
+        .dark .wm-auto.is-on{background:rgb(var(--primary-950))}
         .wm-dirty{color:rgb(var(--warning-600));font-weight:600;font-size:.85rem}
     </style>
 
@@ -51,24 +59,46 @@
 
     <div class="wm-grid">
         <x-filament::section :heading="__('Menu structure') . ' (' . count($items) . ')'">
+            <p style="color:rgb(var(--gray-500));font-size:.8rem;margin:-.3rem 0 .6rem">{{ __('Drag an item by its handle: up / down to order it, a bit to the right to put it under the item above (sub-item), to the left to take it out.') }}</p>
+            <div x-data="{
+                    drag: null, over: null, where: 'after', depth: 0,
+                    start(e, key) { this.drag = key; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', key); },
+                    move(e, key, d) {
+                        if (! this.drag) return;
+                        e.preventDefault();
+                        const r = e.currentTarget.getBoundingClientRect(), left = this.$refs.list.getBoundingClientRect().left;
+                        this.where = e.clientY < r.top + r.height / 2 ? 'before' : 'after';
+                        this.depth = Math.max(0, Math.round((e.clientX - left - 40) / 28));
+                        this.over = key;
+                    },
+                    drop() { if (this.drag && this.over && this.drag !== this.over) { $wire.dropItem(this.drag, this.over, this.where, this.depth); } this.drag = this.over = null; },
+                    end() { this.drag = this.over = null; },
+                }" x-ref="list" @dragend="end()">
             @forelse ($items as $i => $r)
-                <div class="wm-row" wire:key="row-{{ $r['key'] }}" style="margin-left:{{ $r['depth'] * 28 }}px">
-                    <input class="wm-title" type="text" wire:model.blur="items.{{ $i }}.title" title="{{ $r['original'] ? __('Original name') . ': ' . $r['original'] : '' }}">
+                @php($auto = str_contains(' '.($r['classes'] ?? '').' ', ' sta-auto-dest '))
+                <div class="wm-row" wire:key="row-{{ $r['key'] }}" style="margin-left:{{ $r['depth'] * 28 }}px"
+                     draggable="true" @dragstart="start($event, '{{ $r['key'] }}')" @dragover="move($event, '{{ $r['key'] }}', {{ (int) $r['depth'] }})" @drop.prevent="drop()"
+                     :class="{ 'is-dragging': drag === '{{ $r['key'] }}', 'is-over-before': over === '{{ $r['key'] }}' && where === 'before', 'is-over-after': over === '{{ $r['key'] }}' && where === 'after' }"
+                     :style="over === '{{ $r['key'] }}' ? '--wm-d:' + (depth * 28 - {{ $r['depth'] * 28 }}) + 'px' : ''">
+                    <span class="wm-handle" title="{{ __('Drag') }}"><x-filament::icon icon="heroicon-m-bars-3" class="h-4 w-4"/></span>
+                    <input class="wm-title" type="text" wire:model.blur="items.{{ $i }}.title" title="{{ $r['original'] ? __('Original name') . ': ' . $r['original'] : '' }}" draggable="false" @dragstart.prevent.stop>
                     @if ($r['type'] === 'custom')
-                        <input class="wm-in wm-url" style="max-width:200px;padding:.2rem .4rem" type="text" wire:model.blur="items.{{ $i }}.url">
+                        <input class="wm-in wm-url" style="max-width:200px;padding:.2rem .4rem" type="text" wire:model.blur="items.{{ $i }}.url" draggable="false" @dragstart.prevent.stop>
                     @endif
                     <span class="wm-kind">{{ $r['kind'] }}</span>
+                    @if (\App\Filament\Pages\WebsiteMenu::canAuto($r))
+                        <button type="button" class="wm-auto {{ $auto ? 'is-on' : '' }}" wire:click="toggleAuto('{{ $r['key'] }}')" title="{{ __('The countries and destinations with offers are listed under this item by themselves (new ones too).') }}">
+                            <x-filament::icon icon="heroicon-m-sparkles" class="h-4 w-4"/> {{ __('Destinations automatically') }}
+                        </button>
+                    @endif
                     <div class="wm-btns">
-                        <button type="button" wire:click="moveUp('{{ $r['key'] }}')" title="{{ __('Up') }}"><x-filament::icon icon="heroicon-m-arrow-up" class="h-4 w-4"/></button>
-                        <button type="button" wire:click="moveDown('{{ $r['key'] }}')" title="{{ __('Down') }}"><x-filament::icon icon="heroicon-m-arrow-down" class="h-4 w-4"/></button>
-                        <button type="button" wire:click="outdent('{{ $r['key'] }}')" title="{{ __('One level out') }}"><x-filament::icon icon="heroicon-m-arrow-left" class="h-4 w-4"/></button>
-                        <button type="button" wire:click="indent('{{ $r['key'] }}')" title="{{ __('Under the item above (sub-item)') }}"><x-filament::icon icon="heroicon-m-arrow-right" class="h-4 w-4"/></button>
                         <button type="button" class="del" wire:click="remove('{{ $r['key'] }}')" title="{{ __('Remove') }}"><x-filament::icon icon="heroicon-m-trash" class="h-4 w-4"/></button>
                     </div>
                 </div>
             @empty
                 <p style="color:rgb(var(--gray-500))">{{ $error ? '' : __('The menu is empty. Add items on the right.') }}</p>
             @endforelse
+            </div>
         </x-filament::section>
 
         <div style="display:grid;gap:1.25rem">
@@ -77,10 +107,16 @@
                     <select wire:model.live="addGroup" class="wm-in">
                         @foreach ($sources as $s)<option value="{{ $s['key'] }}">{{ $s['label'] }} ({{ $s['n'] }})</option>@endforeach
                     </select>
+                    @if (($group['type'] ?? '') === 'taxonomy')
+                        <select wire:model="addOnly" class="wm-in" title="{{ __('E.g. Greece only for apartments: the destination page then shows only its apartments.') }}">
+                            <option value="">{{ __('Show all offers of it') }}</option>
+                            @foreach (\App\Filament\Pages\WebsiteMenu::onlyOptions() as $k => $l)<option value="{{ $k }}">{{ __('Show') }} {{ $l }}</option>@endforeach
+                        </select>
+                    @endif
                     <input type="search" class="wm-in" wire:model.live.debounce.300ms="addSearch" placeholder="{{ __('Search…') }}">
                     <div class="wm-list">
                         @forelse ($list as $it)
-                            @php($pk = ($group['type'] ?? '') === 'post_type_archive' ? 'a:' . $it['object'] : (string) $it['id'])
+                            @php($pk = $it['pk'])
                             <label wire:key="pick-{{ $addGroup }}-{{ $pk }}"><input type="checkbox" wire:model="addPick.{{ $pk }}"> <span>{{ $it['path'] ?? $it['title'] }}</span></label>
                         @empty
                             <p style="color:rgb(var(--gray-500));font-size:.85rem;padding:.4rem">{{ __('Nothing found.') }}</p>

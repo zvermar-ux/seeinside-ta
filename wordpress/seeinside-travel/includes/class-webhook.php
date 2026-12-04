@@ -80,6 +80,17 @@ class STA_Webhook
             return new WP_REST_Response(['ok' => true, 'pong' => true, 'site' => home_url('/')], 200);
         }
 
+        // the lists of the homepage edited in the app
+        if (str_starts_with($event, 'lists.')) {
+            try {
+                $out = STA_Lists_Api::handle($event, $p);
+            } catch (Throwable $e) {
+                $out = ['ok' => false, 'error' => $e->getMessage()];
+            }
+
+            return new WP_REST_Response($out, ! empty($out['ok']) ? 200 : 422);
+        }
+
         // the main menu edited in the app
         if ($event === 'menu.get' || $event === 'menu.save') {
             try {
