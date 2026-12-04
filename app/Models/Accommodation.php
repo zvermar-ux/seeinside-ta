@@ -33,6 +33,7 @@ class Accommodation extends Model
     {
         return array_fill_keys(self::TRANSLATABLE, 'array') + [
             'payment_policy' => 'array',
+            'extra_group_ids' => 'array',
             'manual_prices' => 'boolean',
             'price_list_map' => 'array',
             'type' => AccommodationType::class,
@@ -239,6 +240,18 @@ class Accommodation extends Model
     public function tourOperator(): BelongsTo
     {
         return $this->belongsTo(TourOperator::class);
+    }
+
+    /** The main group and the other groups it is shown in */
+    public function allGroups(): \Illuminate\Support\Collection
+    {
+        $ids = collect([$this->group_id])->merge((array) ($this->extra_group_ids ?? []))->filter()->map(fn ($v) => (int) $v)->unique()->values();
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+        $found = Group::whereIn('id', $ids)->get()->keyBy('id');
+
+        return $ids->map(fn ($id) => $found->get($id))->filter()->values();
     }
 
     public function group(): BelongsTo

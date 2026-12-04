@@ -253,6 +253,7 @@ class CatalogPresenter
             'country' => $a->country,
             'destination' => static::group($a->destination),
             'group' => static::group($a->group),
+            'groups' => $a->allGroups()->map(fn ($g) => static::group($g))->all(),   // main + other groups
             'locality' => static::place($a->placeGroup),
             'short_description' => $a->trAll('short_description'),
             'board_types' => array_values($a->board_types ?? []),

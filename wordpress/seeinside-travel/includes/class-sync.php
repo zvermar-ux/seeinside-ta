@@ -523,7 +523,7 @@ class STA_Sync
                     'terms' => [
                         'sta_destination' => array_filter([$d['destination'] ?? null]),
                         'sta_place' => self::place_terms($d),
-                        'sta_group' => array_filter([$d['group'] ?? null]),
+                        'sta_group' => ! empty($d['groups']) ? array_values(array_filter($d['groups'])) : array_filter([$d['group'] ?? null]),   // apartments: can be in more groups
                         'sta_hotel_type' => array_filter([$d['accommodation_type']['value'] ? ['slug' => $d['accommodation_type']['value'], 'name' => $d['accommodation_type']['label']] : null]),
                         'sta_amenity' => array_map(fn ($a) => ['slug' => $a['key'], 'name' => $a['name']], $d['amenities'] ?? []),
                         'sta_country' => $country,

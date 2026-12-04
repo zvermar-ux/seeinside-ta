@@ -86,6 +86,8 @@ class AccommodationResource extends Resource
                             Forms\Components\Select::make('tour_operator_id')->label(__('Tour operator'))
                                 ->options(fn (Get $get) => TravelObjectResource::operatorOptions(AgencyField::current($get)))->searchable(),
                             CatalogFields::groupSelect('group_id', GroupType::Group, __('Group')),
+                            CatalogFields::groupSelect('extra_group_ids', GroupType::Group, __('Also in groups'))->multiple()
+                                ->helperText(__('E.g. Зима 26/27 as the group and Wellness & Spa here: the apartment is listed in both on the website.')),
                             CatalogFields::groupSelect('destination_id', GroupType::Destination, __('Destination')),
                             CatalogFields::placeSelect(),
                             Lang::tabs(fn (string $l) => [

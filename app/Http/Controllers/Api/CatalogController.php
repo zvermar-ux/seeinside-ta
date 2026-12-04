@@ -226,7 +226,7 @@ class CatalogController extends Controller
         $q->when($request->query('type'), fn ($q, $v) => $q->where('type', $v))
             ->when($request->query('destination'), fn ($q, $v) => $q->where('destination_id', $v))
             ->when($request->query('place'), fn ($q, $v) => $q->whereIn('place_id', $this->placeWithChildren((int) $v)))
-            ->when($request->query('group'), fn ($q, $v) => $q->where('group_id', $v))
+            ->when($request->query('group'), fn ($q, $v) => $q->where(fn ($w) => $w->where('group_id', $v)->orWhereJsonContains('extra_group_ids', (int) $v)->orWhereJsonContains('extra_group_ids', (string) $v)))
             ->when($request->query('stars'), fn ($q, $v) => $q->where('stars', '>=', $v))
             ->when($request->query('board'), fn ($q, $v) => $q->whereHas('rooms', fn ($r) => $r->where('board', $v)))
             ->when($request->query('amenities'), fn ($q, $v) => collect(explode(',', $v))->each(fn ($k) => $q->whereHas('amenities', fn ($a) => $a->where('key', trim($k)))))
