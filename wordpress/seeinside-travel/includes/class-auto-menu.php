@@ -32,7 +32,13 @@ class STA_Auto_Menu
     public static function css(): void
     {
         echo '<style id="sta-mega">'
-            .'.main-menu ul li.sta-mega>ul.sub-menu{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 18px;width:max-content;max-width:min(1040px,94vw);padding:20px 22px;left:50%;transform:translateX(-50%) scaleY(0)}'
+            .'.main-menu{position:relative}.main-menu ul li.sta-mega{position:static!important}'
+            // under the whole menu, centred and never out of the screen
+            .'.main-menu ul li.sta-mega>ul.sub-menu{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 18px;width:max-content;max-width:min(1040px,94vw);padding:20px 22px;left:50%;right:auto;top:100%;transform:translateX(-50%) scaleY(0)}'
+            .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-col{order:2}'
+            .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-link{order:0;flex:0 0 100%;width:100%!important;padding:0 4px!important;margin:0}'
+                        .'.main-menu ul li.sta-mega>ul.sub-menu>li.sta-mega-link>a{color:var(--theme-color,#0d9fd8)!important}'
+            
             .'.main-menu ul li.sta-mega:hover>ul.sub-menu{transform:translateX(-50%) scaleY(1)}'
             .'.main-menu ul li.sta-mega>ul.sub-menu>li{width:215px;padding:0 4px}'
             .'.main-menu ul li.sta-mega>ul.sub-menu>li>a{font-weight:700}'
@@ -254,6 +260,11 @@ class STA_Auto_Menu
         $auto = [];
         $drop = [];
         foreach ($items as $item) {
+            // a group with destinations chosen in SeeInside ("Destinations in the website menu") is automatic by itself
+            if (! in_array(self::CLS, (array) $item->classes, true) && $item->type === 'taxonomy' && $item->object === 'sta_group'
+                && array_filter((array) get_term_meta((int) $item->object_id, 'sta_menu_dest', true))) {
+                $item->classes = array_merge((array) $item->classes, [self::CLS]);
+            }
             if (in_array(self::CLS, (array) $item->classes, true)) {
                 $auto[(int) $item->ID] = true;
             }
@@ -265,6 +276,9 @@ class STA_Auto_Menu
         foreach ($items as $item) {
             if (isset($drop[(int) $item->ID])) {
                 continue;
+            }
+            if (isset($auto[(int) $item->menu_item_parent])) {   // own links of an automatic item (Фиксен закуп …): one row above the countries
+                $item->classes = array_merge((array) $item->classes, ['sta-mega-link']);
             }
             $out[] = $item;
             if (! in_array(self::CLS, (array) $item->classes, true) || ! ($f = self::filter_of($item))) {
