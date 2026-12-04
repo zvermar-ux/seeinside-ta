@@ -121,10 +121,13 @@
     });
     // height of the stage = the tallest card + the drop of the cards next to it (small on phones)
     function h() {
-      var m = 0; $$('.sta-l-cell', root).forEach(function (c) { m = Math.max(m, c.offsetHeight); });
+      var m = 0; $$('.sta-l-cell', root).forEach(function (c) { m = Math.max(m, c.offsetHeight, c.scrollHeight); });
       if (m) root.style.setProperty('--arc-h', (m + (window.innerWidth < 641 ? 26 : 60)) + 'px');
     }
     h(); window.addEventListener('load', h); window.addEventListener('resize', h);
+    // photos load later (lazy) and fonts change the text: the cards grow – the stage grows with them (else they cover what is below)
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { clearTimeout(root.__h); root.__h = setTimeout(h, 60); }); $$('.sta-l-cell', root).forEach(function (c) { ro.observe(c); }); }
+    $$('.sta-l-cell img', root).forEach(function (im) { if (!im.complete) im.addEventListener('load', h, { once: true }); });
   }
 
   function coverflow(root, opts) {
@@ -141,6 +144,7 @@
     var cell = $('.sta-l-cell', root);
     function h() { var m = 0; $$('.sta-l-cell .sta-c', root).forEach(function (c) { m = Math.max(m, c.offsetHeight); }); if (m) root.style.setProperty('--cf-h', (m + 16) + 'px'); }
     h(); window.addEventListener('load', h); window.addEventListener('resize', h);
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { clearTimeout(root.__h); root.__h = setTimeout(h, 60); }); $$('.sta-l-cell .sta-c', root).forEach(function (c) { ro.observe(c); }); }
     // "DRAG" circle following the mouse
     var dragEl = $('.sta-l-drag', root), track = $('.sta-l-track', root);
     if (dragEl && window.matchMedia && matchMedia('(hover: hover)').matches) {

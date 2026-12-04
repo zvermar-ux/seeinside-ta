@@ -88,12 +88,12 @@
 @container stal (max-width: 600px) { .sta-l--carousel .sta-l-cell { flex-basis: 82%; } .sta-l-arrow { display: none; } }
 
 /* slider 1: cards on an arc (video 1) */
-.sta-l--arc .sta-l-stage { overflow: hidden; padding: 2.5rem 0 1rem; }
+.sta-l--arc .sta-l-stage { overflow: hidden !important; padding: 2.5rem 0 1rem; position: relative; }
 .sta-l--arc .sta-l-track { position: relative; height: var(--arc-h, 420px); touch-action: pan-y; user-select: none; }
 .sta-l--arc .sta-l-cell { position: absolute; left: 50%; top: 0; width: var(--arc-w, 260px); margin-left: calc(var(--arc-w, 260px) / -2); transition: transform .7s cubic-bezier(.22, .8, .24, 1), opacity .5s; will-change: transform; }
 .sta-l--arc .sta-l-cell.is-hidden { opacity: 0; pointer-events: none; }
 .sta-l--arc.is-dragging .sta-l-cell { transition: none; }
-@media (max-width: 640px) { .sta-l--arc { --arc-w: min(74vw, 290px); --arc-h: 380px; } .sta-l--arc .sta-l-stage { padding-top: 1.6rem; } }
+@media (max-width: 640px) { .sta-l--arc { --arc-w: min(74vw, 290px); --arc-h: 520px; } .sta-l--arc .sta-l-stage { padding-top: 1.6rem; } }
 
 /* slider 2: coverflow (video 2) */
 .sta-l--coverflow .sta-l-stage { overflow: hidden; padding: 1.5rem 0 2rem; }
