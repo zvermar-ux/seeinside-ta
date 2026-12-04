@@ -1357,7 +1357,15 @@
       var vis = $$(':scope > li', ul).filter(function (li) { return li.offsetParent !== null; });
       if (!vis.length) return false;
       var top = vis[0].offsetTop;
-      return vis.some(function (li) { return li.offsetTop > top + 4; }) || ul.scrollWidth > ul.clientWidth + 2 || (ul.parentElement && ul.getBoundingClientRect().right > ul.parentElement.getBoundingClientRect().right + 2);
+      if (vis.some(function (li) { return li.offsetTop > top + 4; }) || ul.scrollWidth > ul.clientWidth + 2 || (ul.parentElement && ul.getBoundingClientRect().right > ul.parentElement.getBoundingClientRect().right + 2)) return true;
+      // the button / icons on the right were pushed to a new row, or the last item runs under them
+      var ur = ul.getBoundingClientRect(), mid = (ur.top + ur.bottom) / 2, last = vis[vis.length - 1].getBoundingClientRect();
+      var right = $$('.header-button, .sta-qs-row, .header-right', head).filter(function (x) { return x.offsetParent !== null && !ul.contains(x); })[0];
+      if (right) {
+        var rr = right.getBoundingClientRect();
+        if (Math.abs((rr.top + rr.bottom) / 2 - mid) > 25 || last.right > rr.left - 8) return true;
+      }
+      return false;
     }
     function fit() {
       // everything back in its place, then move the last ones under "⋯" while the row still breaks

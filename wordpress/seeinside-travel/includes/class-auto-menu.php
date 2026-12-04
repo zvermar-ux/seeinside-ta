@@ -40,6 +40,26 @@ class STA_Auto_Menu
             .'.main-menu ul li.sta-mega>ul.sub-menu>li>ul.sub-menu{position:static;visibility:inherit;opacity:1;transform:none;box-shadow:none;background:transparent;margin:0;padding:0 0 8px;min-width:0;width:auto;z-index:auto;left:auto;border:0}'
             .'.main-menu ul li.sta-mega>ul.sub-menu>li>ul.sub-menu a{font-size:14px;line-height:26px;font-weight:400;white-space:nowrap}'
             .'</style>';
+        if ((get_option('sta_settings', [])['menu_more'] ?? '1') === '1') {
+            // compact header: menu 14px in one row, button and icons close together and never pushed to a new row
+            // (what does not fit goes under "⋯ More")
+            echo '<style id="sta-head-compact">@media (min-width:1200px){'
+                .'.sta-mh-row,.menu-area .row{flex-wrap:nowrap!important}'
+                .'.menu-area .row>.col-auto:has(>.main-menu),.sta-mh-row>.col-auto:has(>.main-menu){flex:1 1 auto!important;min-width:0!important;display:flex;justify-content:center}'
+                .'.main-menu{min-width:0;max-width:100%}'
+                .'.main-menu>ul{display:flex!important;flex-wrap:nowrap!important;white-space:nowrap;align-items:center}'
+                .'.main-menu>ul>li{margin:0 11px!important;flex:none}'
+                .'.main-menu>ul>li>a{font-size:14px!important}'
+                .'.menu-area .row>.col-auto:last-child,.sta-mh-row>.sta-mh-btn-col,.header-button{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:6px!important;flex:none!important}'
+                .'.menu-area .row>.col-auto:last-child>*,.sta-mh-row>.sta-mh-btn-col>*{margin:0!important;flex:none}'
+                .'.header-button>*{margin:0!important;flex:none}'
+                .'.header-button .th-btn{font-size:14px!important;padding:10px 18px!important;line-height:1.2!important;min-height:0!important}'
+                .'.header-button .th-btn img,.header-button .th-btn i{max-height:14px}'
+                .'.menu-area .sta-qs-open.is-icon,.menu-area .sta-acc-open,.header-button .sta-qs-open.is-icon,.header-button .sta-acc-open{width:38px!important;height:38px!important;padding:0!important;margin:0!important}'
+                .'.menu-area .sta-acc-ini,.header-button .sta-acc-ini{width:30px;height:30px;font-size:.85rem}'
+                .'.header-button .sideMenuToggler img{max-width:24px}'
+                .'}</style>';
+        }
     }
 
     /** What an auto item lists: post types, group, kind (for the links) and rental */
