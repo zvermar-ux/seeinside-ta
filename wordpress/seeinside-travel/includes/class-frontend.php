@@ -247,16 +247,14 @@ class STA_Frontend
                 $args['orderby'] = 'meta_value';
                 $args['order'] = $order ?: 'ASC';
                 break;
-            case 'title':
-                $args['orderby'] = 'title';
-                $args['order'] = $order ?: 'ASC';
+            case 'title':   // the order set in the app ("Order on the website") first, then A–Z
+                $args['orderby'] = ['menu_order' => 'ASC', 'title' => $order ?: 'ASC'];
                 break;
             case 'random':
                 $args['orderby'] = 'rand';
                 break;
-            default:
-                $args['orderby'] = 'date';
-                $args['order'] = $order ?: 'DESC';
+            default:   // menu / date: the order set in the app first, then the newest
+                $args['orderby'] = ['menu_order' => 'ASC', 'date' => $order ?: 'DESC'];
         }
     }
 
@@ -325,6 +323,9 @@ class STA_Frontend
             }
             if (! $q->get('posts_per_page') || $q->get('posts_per_page') == get_option('posts_per_page')) {
                 $q->set('posts_per_page', (int) sta_setting('per_page', 12));
+            }
+            if (! $q->get('orderby')) {   // the order set in the app ("Order on the website"), then the newest
+                $q->set('orderby', ['menu_order' => 'ASC', 'date' => 'DESC']);
             }
         }
     }
