@@ -2311,5 +2311,12 @@
     "At the end, as a main item": "На крај, како главна ставка",
     "Under": "Под",
     "Also in groups": "Се прикажува и во групи",
-    "E.g. Зима 26/27 as the group and Wellness & Spa here: the apartment is listed in both on the website.": "На пр. Зима 26/27 како група, а тука Wellness & Spa: апартманот се листа во двете групи на сајтот."
+    "E.g. Зима 26/27 as the group and Wellness & Spa here: the apartment is listed in both on the website.": "На пр. Зима 26/27 како група, а тука Wellness & Spa: апартманот се листа во двете групи на сајтот.",
+    "Destinations in the website menu": "Дестинации во менито на сајтот",
+    "Shown under this group in the menu (\"Destinations automatically\") even when they have no offers yet. Destinations with offers are added by themselves.": "Се прикажуваат под оваа група во менито („Дестинации автоматски“) и кога сè уште немаат понуди. Дестинациите со понуди се додаваат сами.",
+    "Make destinations as the plan": "Направи дестинации според планот",
+    "Make the destinations and resorts of the plan in Groups & destinations (Лето 2027: Грција › Халкидики Касандра …, Зима 26/27: Србија › Копаоник …)? Existing ones are used, only the missing ones are made, even without offers.": "Да ги направам дестинациите и местата од планот во Групи и дестинации (Лето 2027: Грција › Халкидики Касандра …, Зима 26/27: Србија › Копаоник …)? Постоечките се користат, се прават само тие што фалат, и без понуди.",
+    "Destinations and groups are ready – they are sent to the website by themselves.": "Дестинациите и групите се готови – сами се праќаат на сајтот.",
+    "Everything already existed.": "Сè веќе постоеше.",
+    "destinations / places in the menu": "дестинации / места во менито"
 }

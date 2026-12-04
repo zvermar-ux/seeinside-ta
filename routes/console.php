@@ -398,3 +398,13 @@ Artisan::command('website:fix-text {--fix : repair them}', function () {
     }
     $this->info($n ? ($this->option('fix') ? "Repaired: {$n}" : "Found: {$n} – run again with --fix") : 'No broken characters.');
 })->purpose('Find (and repair with --fix) broken characters in texts of the offers');
+
+Artisan::command('website:menu-structure {agency : agency id} {--apply : make them (without it only shows what would be made)}', function () {
+    $log = (new \App\Services\Website\MenuStructure((int) $this->argument('agency'), (bool) $this->option('apply')))->run();
+    foreach ($log ?: ['Everything already exists.'] as $l) {
+        $this->line($l);
+    }
+    if (! $this->option('apply')) {
+        $this->comment('Nothing was changed. Run with --apply to make them.');
+    }
+})->purpose('Make the destinations / resorts of the menu plan (Лето 2027, Зима 26/27) in Groups & destinations');

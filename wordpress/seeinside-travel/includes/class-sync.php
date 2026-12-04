@@ -696,6 +696,9 @@ class STA_Sync
                         update_term_meta($termId, 'sta_destination_id', (int) ($g['destination_id'] ?? 0));
                     }
                     update_term_meta($termId, 'sta_order', (int) ($g['sort_order'] ?? 0));   // order set in SeeInside (lists, sliders, menus)
+                    if ($tax === 'sta_group') {   // destinations / places always in the menu under this group
+                        update_term_meta($termId, 'sta_menu_dest', array_map('intval', (array) ($g['menu_destinations'] ?? [])));
+                    }
                     update_term_meta($termId, 'sta_image', $g['image'] ?? '');
                     $att = ! empty($g['image']) ? self::attach($g['image']) : null;   // local copy when available
                     if ($att) {

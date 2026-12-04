@@ -128,7 +128,41 @@ class STA_Auto_Menu
                 }
             }
         }
-        $ord = fn ($t) => [(int) get_term_meta($t->term_id, 'sta_order', true) ?: 10000, $t->name];
+        // destinations / places chosen in SeeInside for this group: always shown, also without offers
+        $pinned = [];
+        $pos = [];
+        if ($f['group']) {
+            foreach ((array) get_term_meta($f['group'], 'sta_menu_dest', true) as $rid) {
+                foreach (['sta_destination', 'sta_place'] as $tax) {
+                    $found = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => (int) $rid, 'number' => 1]);
+                    $t = is_array($found) ? ($found[0] ?? null) : null;
+                    if (! $t instanceof WP_Term) {
+                        continue;
+                    }
+                    $pos[$t->term_id] ??= count($pos);   // shown in the order chosen in SeeInside
+                    if ($tax === 'sta_place') {
+                        $places[$t->term_id] = $t;
+                        $pinned[$t->term_id] = true;
+                        $did = (int) get_term_meta($t->term_id, 'sta_destination_id', true);
+                        $d = $did ? get_terms(['taxonomy' => 'sta_destination', 'hide_empty' => false, 'meta_key' => 'sta_id', 'meta_value' => $did, 'number' => 1]) : [];
+                        $t = is_array($d) ? ($d[0] ?? null) : null;
+                        if (! $t instanceof WP_Term) {
+                            break;
+                        }
+                    }
+                    $dest[$t->term_id] = $t;
+                    $pos[$t->term_id] ??= count($pos);
+                    foreach (get_ancestors($t->term_id, 'sta_destination') as $a) {
+                        $p = get_term($a, 'sta_destination');
+                        if ($p instanceof WP_Term) {
+                            $dest[$p->term_id] = $p;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        $ord = fn ($t) => [$pos[$t->term_id] ?? 100000, (int) get_term_meta($t->term_id, 'sta_order', true) ?: 10000, $t->name];
         $sort = function (array $list) use ($ord) {
             usort($list, fn ($a, $b) => $ord($a) <=> $ord($b));
 
@@ -137,9 +171,14 @@ class STA_Auto_Menu
         $out = [];
         foreach ($sort(array_filter($dest, fn ($t) => ! $t->parent || ! isset($dest[$t->parent]))) as $top) {
             $kids = array_filter($dest, fn ($t) => (int) $t->parent === (int) $top->term_id);
-            if (! $kids) {   // no regions: the places of this destination (Ohrid, Pelister …)
-                $sid = (int) get_term_meta($top->term_id, 'sta_id', true);
-                $kids = array_filter($places, fn ($p) => ! $p->parent && $sid && (int) get_term_meta($p->term_id, 'sta_destination_id', true) === $sid);
+            // the places of this destination (Ohrid, Pelister …): when it has no regions, or the ones chosen for the group
+            $sid = (int) get_term_meta($top->term_id, 'sta_id', true);
+            $names = array_map(fn ($t) => mb_strtolower($t->name), $kids);
+            foreach ($places as $p) {
+                if (! $p->parent && $sid && (int) get_term_meta($p->term_id, 'sta_destination_id', true) === $sid
+                    && (! $names || isset($pinned[$p->term_id])) && ! in_array(mb_strtolower($p->name), $names, true)) {
+                    $kids[] = $p;
+                }
             }
             $out[] = ['term' => $top, 'children' => $sort(array_values($kids))];
         }

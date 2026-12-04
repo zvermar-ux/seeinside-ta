@@ -130,6 +130,11 @@ class GroupResource extends Resource
                             ? static::placeParentOptions(AgencyField::current($get), $record?->id)
                             : static::optionsFor(static::typeOf($get), AgencyField::current($get), $record?->id))
                         ->searchable(),
+                    Forms\Components\Select::make('menu_destination_ids')->label(__('Destinations in the website menu'))
+                        ->multiple()->searchable()->columnSpanFull()
+                        ->visible(fn (Get $get) => static::typeOf($get) === GroupType::Group)
+                        ->options(fn (Get $get) => static::placeParentOptions(AgencyField::current($get)))
+                        ->helperText(__('Shown under this group in the menu ("Destinations automatically") even when they have no offers yet. Destinations with offers are added by themselves.')),
                     Forms\Components\RichEditor::make('description')->label(__('Description'))
                         ->columnSpanFull()
                         ->fileAttachmentsDisk('public')->fileAttachmentsDirectory('groups/attachments'),

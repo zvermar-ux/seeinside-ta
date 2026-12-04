@@ -32,6 +32,7 @@ class Group extends Model
             'show_on_homepage' => 'boolean',
             'show_in_offer' => 'boolean',
             'use_external_url' => 'boolean',
+            'menu_destination_ids' => 'array',
         ];
     }
 

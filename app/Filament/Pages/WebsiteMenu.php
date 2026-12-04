@@ -568,6 +568,20 @@ class WebsiteMenu extends Page
             ->{$missing ? 'warning' : 'success'}()->persistent()->send();
     }
 
+    /** Лето 2027 / Зима 26/27 → countries → resorts made in Groups & destinations (also empty ones), as in the plan */
+    public function buildStructure(): void
+    {
+        $client = $this->clientId ? ApiClient::find($this->clientId) : null;
+        $agency = $client?->agency_id ?? Auth::user()->agency_id;
+        if (! $agency) {
+            return;
+        }
+        $log = (new \App\Services\Website\MenuStructure((int) $agency))->run();
+        Notification::make()->title(__('Destinations and groups are ready – they are sent to the website by themselves.'))
+            ->body(new \Illuminate\Support\HtmlString($log ? implode('<br>', array_map('e', array_slice($log, 0, 40))).(count($log) > 40 ? '<br>…' : '') : e(__('Everything already existed.'))))
+            ->success()->persistent()->send();
+    }
+
     protected function pushOr(array &$out, ?array $rows, array &$missing, string $name): void
     {
         if ($rows) {

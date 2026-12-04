@@ -91,7 +91,8 @@ class CatalogController extends Controller
                     'sort_order' => (int) $g->sort_order,
                 ];
             })->values(),
-            'groups' => $groups->where('type', GroupType::Group)->map(fn ($g) => P::group($g) + ['parent_id' => $g->parent_id, 'image' => P::url($g->image), 'sort_order' => (int) $g->sort_order])->values(),
+            'groups' => $groups->where('type', GroupType::Group)->map(fn ($g) => P::group($g) + ['parent_id' => $g->parent_id, 'image' => P::url($g->image), 'sort_order' => (int) $g->sort_order,
+                'menu_destinations' => array_values(array_map('intval', (array) ($g->menu_destination_ids ?? [])))])->values(),
             'departure_places' => DeparturePlace::withoutGlobalScopes()->where('agency_id', $agency->id)->where('is_active', true)->orderBy('sort_order')->get()
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->trAll('name'), 'meeting_point' => $p->meeting_point])->values(),
             'airlines' => Airline::where('is_active', true)->orderBy('name')->get(['id', 'name', 'iata_code', 'is_low_cost']),
