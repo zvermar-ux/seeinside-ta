@@ -2318,5 +2318,6 @@
     "Make the destinations and resorts of the plan in Groups & destinations (Лето 2027: Грција › Халкидики Касандра …, Зима 26/27: Србија › Копаоник …)? Existing ones are used, only the missing ones are made, even without offers.": "Да ги направам дестинациите и местата од планот во Групи и дестинации (Лето 2027: Грција › Халкидики Касандра …, Зима 26/27: Србија › Копаоник …)? Постоечките се користат, се прават само тие што фалат, и без понуди.",
     "Destinations and groups are ready – they are sent to the website by themselves.": "Дестинациите и групите се готови – сами се праќаат на сајтот.",
     "Everything already existed.": "Сè веќе постоеше.",
-    "destinations / places in the menu": "дестинации / места во менито"
+    "destinations / places in the menu": "дестинации / места во менито",
+    "duplicate, empty": "дупликат, празно"
 }

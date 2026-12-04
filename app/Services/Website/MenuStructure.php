@@ -51,11 +51,11 @@ class MenuStructure
                 $d = $this->find(GroupType::Destination, $country) ?? $this->make(GroupType::Destination, $country, null);
                 $ids[] = $d->id;
                 foreach ($resorts as $r) {
-                    $ids[] = ($this->findUnder($d, $r) ?? $this->make(GroupType::Place, $r, $d))->id;
+                    $ids[] = ($this->adopt($d, $r) ?? $this->findUnder($d, $r) ?? $this->make(GroupType::Place, $r, $d))->id;
                 }
             }
             $ids = array_values(array_unique(array_filter($ids)));
-            $old = array_map('intval', (array) ($group->menu_destination_ids ?? []));
+            $old = array_values(array_filter(array_map('intval', (array) ($group->menu_destination_ids ?? [])), fn ($id) => $this->all->contains('id', $id)));
             // the chosen ones first in the plan order; what was added by hand stays after them
             $merged = array_values(array_unique(array_merge($ids, $old)));
             if ($merged !== $old) {
@@ -99,6 +99,39 @@ class MenuStructure
         }
 
         return null;
+    }
+
+    /**
+     * "Будва" made as a destination of its own (without a country): it goes under Црна Гора, so the menu shows
+     * Црна Гора › Будва. An empty place of the same name made earlier by this tool is removed (no duplicates).
+     */
+    protected function adopt(Group $country, string $name): ?Group
+    {
+        $names = array_unique([$this->norm($name), $this->short($name)]);
+        $top = $this->all->first(fn ($x) => $x->type === GroupType::Destination && ! $x->parent_id && $x->id !== $country->id
+            && (in_array($this->norm($x->display_name), $names, true) || in_array($this->short($x->display_name), $names, true)));
+        if (! $top) {
+            return null;
+        }
+        $this->log[] = '↳ '.$top->display_name.' → '.__('under').' '.$country->display_name;
+        foreach ($this->all->filter(fn ($x) => $x->type === GroupType::Place && $x->parent_id === $country->id
+            && in_array($this->short($x->display_name), $names, true)) as $dup) {
+            if (! $dup->placeAccommodations()->exists() && ! $dup->placeTours()->exists() && ! $this->all->contains('parent_id', $dup->id)) {
+                $this->log[] = '− '.__('Place').': '.$country->display_name.' › '.$dup->display_name.' ('.__('duplicate, empty').')';
+                if ($this->apply) {
+                    $dup->delete();
+                }
+                $this->all = $this->all->reject(fn ($x) => $x->id === $dup->id)->values();
+            }
+        }
+        if ($this->apply) {
+            $top->parent_id = $country->id;
+            $top->save();
+        } else {
+            $top->parent_id = $country->id;
+        }
+
+        return $top;
     }
 
     protected function isUnder(Group $x, Group $country): bool
