@@ -255,12 +255,12 @@ class BookingResource extends Resource
                 ->visible(fn (Get $get) => $get('bookable_type') === 'accommodation' && $get('bookable_id'))
                 ->options(fn (Get $get) => Accommodation::find($get('bookable_id'))?->rooms->mapWithKeys(fn ($r) => [$r->id => $r->tr('name').' ('.$r->board?->value.')']) ?? []),
             Forms\Components\Select::make('room_number')->label(__('Room / unit number'))->searchable()
-                ->visible(fn (Get $get) => $get('bookable_type') === 'accommodation' && (bool) \App\Models\AccommodationRoom::find($get('accommodation_room_id'))?->unit_numbers)
+                ->visible(fn (Get $get) => $get('bookable_type') === 'accommodation' && (bool) \App\Models\AccommodationRoom::find($get('accommodation_room_id'))?->numbers())
                 ->options(function (Get $get, ?Booking $record) {
                     $room = \App\Models\AccommodationRoom::find($get('accommodation_room_id'));
                     $taken = $room ? Booking::takenUnits($room->id, $get('date_from'), $get('date_to'), $record?->id) : [];
 
-                    return collect((array) $room?->unit_numbers)->mapWithKeys(fn ($n) => [$n => $n.(isset($taken[$n]) ? ' – '.__('taken').' ('.$taken[$n].')' : '')])->all();
+                    return collect((array) $room?->numbers())->mapWithKeys(fn ($n) => [$n => $n.(isset($taken[$n]) ? ' – '.__('taken').' ('.$taken[$n].')' : '')])->all();
                 })
                 ->disableOptionWhen(function (string $value, Get $get, ?Booking $record) {
                     $taken = Booking::takenUnits((int) $get('accommodation_room_id'), $get('date_from'), $get('date_to'), $record?->id);
@@ -269,7 +269,7 @@ class BookingResource extends Resource
                 })
                 ->helperText(__('Taken numbers (overlapping bookings) cannot be chosen.')),
             Forms\Components\TextInput::make('room_number')->label(__('Room / unit number'))->placeholder('A6/1st.fl/DBL bed')
-                ->visible(fn (Get $get) => in_array($get('bookable_type'), ['accommodation', 'tour'], true) && ! ($get('bookable_type') === 'accommodation' && \App\Models\AccommodationRoom::find($get('accommodation_room_id'))?->unit_numbers)),
+                ->visible(fn (Get $get) => in_array($get('bookable_type'), ['accommodation', 'tour'], true) && ! ($get('bookable_type') === 'accommodation' && \App\Models\AccommodationRoom::find($get('accommodation_room_id'))?->numbers())),
             Forms\Components\Select::make('event_ticket_id')->label(__('Ticket'))
                 ->visible(fn (Get $get) => $get('bookable_type') === 'event' && $get('bookable_id'))
                 ->options(fn (Get $get) => Event::find($get('bookable_id'))?->tickets->mapWithKeys(fn ($t) => [$t->id => $t->tr('name').' — '.$t->price]) ?? []),

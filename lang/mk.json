@@ -2337,5 +2337,11 @@
     "Packages of a similar name: :list": "Пакети со слично име: :list",
     "Refresh the list only": "Само освежи листа",
     "Reads the hotels and packages of the old system (e.g. a new package for 2027). Nothing is linked or changed in the apartments, rooms and tours – you link by hand where you want.": "Ги чита хотелите и пакетите од старата апликација (на пр. нов пакет за 2027). Ништо не се поврзува и не се менува во апартманите, собите и турите – поврзуваш рачно каде сакаш.",
-    ":h hotels, :p packages. Nothing was linked.": ":h хотели, :p пакети. Ништо не е поврзано."
+    ":h hotels, :p packages. Nothing was linked.": ":h хотели, :p пакети. Ништо не е поврзано.",
+    "Same rooms for all room types – numbers": "Исти соби за сите типови – броеви",
+    "e.g. 101, 102, 103 … (Enter after each)": "на пр. 101, 102, 103 … (Enter по секој)",
+    "When the room types are the same physical rooms (e.g. 15 rooms sold as double, triple, triple + extra bed): all types together never more than these rooms in a night, and every booking gets a free number from this list.": "Кога типовите соби се истите физички соби (на пр. 15 соби што се продаваат како двокреветна, трокреветна, трокреветна со помошен лежај): сите типови заедно никогаш повеќе од овие соби во една ноќ, а секоја резервација добива слободен број од оваа листа.",
+    "…or only how many rooms": "…или само колку соби",
+    "Without numbers: only the total is limited.": "Без броеви: се ограничува само вкупниот број.",
+    "Old system no.": "Бр. во Aries:"
 }

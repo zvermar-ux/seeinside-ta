@@ -19,7 +19,7 @@
     <div>
         <div class="lic">{{ $agency->doc('license') }}@if($agency->license_number) <span class="small muted">{{ $agency->license_number }}</span>@endif</div>
         <div class="doc">{{ __('TRAVEL CONTRACT') }}</div>
-        <div style="display:flex;align-items:center;gap:10px"><div class="num">{{ $b->reference }}</div>
+        <div style="display:flex;align-items:center;gap:10px"><div><div class="num">{{ $b->reference }}</div>@if($b->legacy_ref && preg_match('/^[A-Za-z0-9\-\/]{1,30}$/', (string) $b->legacy_ref))<div style="font-size:10.5px;color:#444;margin-top:3px;text-align:center">{{ __('Old system no.') }} {{ $b->legacy_ref }}</div>@endif</div>
             <div class="c" style="line-height:1">{!! \App\Support\QrCode::svg(\App\Http\Controllers\PortalController::url($b), 74) !!}<div style="font-size:8.5px;color:#555">{{ __('My booking') }}</div></div></div>
     </div>
     <div class="c">@if($logoUrl)<img src="{{ $logoUrl }}" alt="">@else<b style="font-size:20px">{{ $agency->name }}</b>@endif</div>

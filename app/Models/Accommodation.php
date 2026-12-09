@@ -33,6 +33,7 @@ class Accommodation extends Model
     {
         return array_fill_keys(self::TRANSLATABLE, 'array') + [
             'payment_policy' => 'array',
+            'shared_unit_numbers' => 'array',
             'extra_group_ids' => 'array',
             'manual_prices' => 'boolean',
             'price_list_map' => 'array',
@@ -59,6 +60,13 @@ class Accommodation extends Model
     protected static function booted(): void
     {
         static::saving(function (Accommodation $a) {
+            // one pool of rooms for all room types: the numbers give the count
+            $nums = array_values(array_unique(array_filter(array_map(fn ($v) => trim((string) $v), (array) $a->shared_unit_numbers))));
+            $a->shared_unit_numbers = $nums ?: null;
+            if ($nums) {
+                $a->shared_units = count($nums);
+            }
+            $a->shared_units = (int) $a->shared_units ?: null;
             if ($a->exists) {
                 $a->price_from = $a->computePriceFrom();
             }

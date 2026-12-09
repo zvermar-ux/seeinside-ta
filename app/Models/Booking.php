@@ -132,7 +132,7 @@ class Booking extends Model
             }
             // confirmed stay without a room number: the first free one of the room type
             if ($b->status === BookingStatus::Confirmed && blank($b->room_number) && $b->accommodation_room_id && $b->date_from && $b->date_to
-                && ($nums = (array) AccommodationRoom::find($b->accommodation_room_id)?->unit_numbers)) {
+                && ($nums = (array) AccommodationRoom::find($b->accommodation_room_id)?->numbers())) {
                 $taken = self::takenUnits($b->accommodation_room_id, $b->date_from, $b->date_to, $b->id);
                 $b->room_number = collect($nums)->first(fn ($n) => ! isset($taken[$n]));
             }
@@ -230,7 +230,11 @@ class Booking extends Model
             return [];
         }
 
-        return self::withoutGlobalScopes()->where('accommodation_room_id', $roomId)->whereNotNull('room_number')
+        // one pool of rooms for all types: a number is taken by a booking of any type of the property
+        $room = AccommodationRoom::find($roomId);
+        $ids = $room?->accommodation?->shared_units ? AccommodationRoom::query()->where('accommodation_id', $room->accommodation_id)->pluck('id')->all() : [$roomId];
+
+        return self::withoutGlobalScopes()->whereIn('accommodation_room_id', $ids)->whereNotNull('room_number')
             ->whereIn('status', [BookingStatus::Inquiry->value, BookingStatus::Pending->value, BookingStatus::Confirmed->value])
             ->whereDate('date_from', '<', $to)->whereDate('date_to', '>', $from)
             ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))

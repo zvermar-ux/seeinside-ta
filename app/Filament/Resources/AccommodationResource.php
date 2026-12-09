@@ -154,6 +154,12 @@ class AccommodationResource extends Resource
                             ->content(fn (?Accommodation $record) => $record?->price_from ? number_format((float) $record->price_from, 2, ',', '.').' '.$record->currency : '—'),
                         Forms\Components\Toggle::make('book_by_terms')->label(__('Booking only in fixed terms (e.g. 15–22.05, 22–29.05…)'))->live()->columnSpan(2)
                             ->helperText(__('Terms and their prices per room are defined in the “Terms” tab below (generator + price matrix).')),
+                        Forms\Components\TagsInput::make('shared_unit_numbers')->label(__('Same rooms for all room types – numbers'))->columnSpan(2)
+                            ->placeholder(__('e.g. 101, 102, 103 … (Enter after each)'))->live(onBlur: true)
+                            ->afterStateUpdated(fn ($state, Forms\Set $set) => $set('shared_units', count(array_filter((array) $state)) ?: null))
+                            ->helperText(__('When the room types are the same physical rooms (e.g. 15 rooms sold as double, triple, triple + extra bed): all types together never more than these rooms in a night, and every booking gets a free number from this list.')),
+                        Forms\Components\TextInput::make('shared_units')->label(__('…or only how many rooms'))->numeric()->minValue(1)
+                            ->helperText(__('Without numbers: only the total is limited.')),
                         Forms\Components\Select::make('term_price_type')->label(__('Term price is'))->selectablePlaceholder(false)->default('per_room')
                             ->options(['per_room' => __('per room / apartment for the whole term'), 'per_person' => __('per person for the whole term')])
                             ->visible(fn (Get $get) => (bool) $get('book_by_terms')),

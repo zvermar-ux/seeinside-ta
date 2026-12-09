@@ -45,6 +45,14 @@ class AccommodationRoom extends Model
         static::deleted(fn (AccommodationRoom $r) => $r->accommodation?->touch());
     }
 
+    /** Numbers this room type is given from: its own, or the common list of the property (one pool for all types) */
+    public function numbers(): array
+    {
+        $acc = $this->accommodation;
+
+        return $acc?->shared_units ? (array) ($acc->shared_unit_numbers ?? []) : (array) ($this->unit_numbers ?? []);
+    }
+
     /** Rooms have no own cover column; their first photo is used directly */
     public function refreshCover(): void {}
 

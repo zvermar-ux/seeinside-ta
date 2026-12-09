@@ -97,6 +97,29 @@ class AvailabilityService
             ];
         }
 
+        // the same rooms sold as more types (Bellagio: 15 rooms): every type has what is left of the common pool that night
+        if ($pool = (int) $accommodation->shared_units) {
+            foreach ($dates as $date) {
+                $used = 0;
+                foreach ($out as $r) {
+                    $used += $r['days'][$date]['booked'] + $r['days'][$date]['held'];
+                }
+                foreach ($out as $id => $r) {
+                    if ($r['external']) {
+                        continue;
+                    }
+                    $out[$id]['days'][$date]['free'] = max(0, $pool - $used);
+                    $out[$id]['days'][$date]['units'] = $pool;
+                    $out[$id]['days'][$date]['shared'] = true;
+                }
+            }
+            foreach ($out as $id => $r) {
+                if (! $r['external']) {
+                    $out[$id]['units'] = $pool;
+                }
+            }
+        }
+
         return [
             'source' => $source,
             'supplier' => $supplierName,
