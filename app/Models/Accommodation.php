@@ -120,12 +120,14 @@ class Accommodation extends Model
     public function computePriceFrom(): ?float
     {
         if ($this->book_by_terms) {
-            $min = TermPrice::query()->whereIn('stay_term_id', $this->stayTerms()->where('is_active', true)->whereDate('date_from', '>=', today())->pluck('id'))
-                ->where('stop_sale', false)->min('price');
-
+            $terms = $this->stayTerms()->where('is_active', true)->whereDate('date_from', '>=', today())->pluck('no_discount', 'id');
+            $rows = TermPrice::query()->whereIn('stay_term_id', $terms->keys())->where('stop_sale', false)->whereNotNull('price')->get(['stay_term_id', 'price']);
+            $min = $rows->min('price');
             $this->price_regular = $min;
+            // terms without the global discount count with their own price
+            $final = $rows->map(fn ($r) => $terms[$r->stay_term_id] ? (float) $r->price : (float) $this->promoPrice((float) $r->price))->min();
 
-            return $min === null ? null : $this->promoPrice((float) $min);
+            return $final === null ? null : (float) $final;
         }
         $roomIds = $this->rooms()->where('is_active', true)->pluck('id');
         $rate = RoomRate::whereIn('accommodation_room_id', $roomIds)->whereDate('date_to', '>=', today())->min('price');
@@ -165,7 +167,7 @@ class Accommodation extends Model
             $out[] = [
                 'room_id' => $room->id, 'room' => $room->tr('name'), 'room_type' => $room->room_type?->value, 'board' => $room->board?->value,
                 'nights' => $term->nights(), 'available' => $free, 'term_id' => $term->id, 'price' => $unit, 'price_type' => $this->term_price_type,
-                'total' => round($this->promoPrice($total), 2), 'regular' => round($total, 2), 'currency' => $this->currency,
+                'total' => round($term->no_discount ? $total : $this->promoPrice($total), 2), 'regular' => round($total, 2), 'currency' => $this->currency,
             ];
         }
         usort($out, fn ($a, $b) => $a['total'] <=> $b['total']);
@@ -183,6 +185,7 @@ class Accommodation extends Model
             $offers = collect($this->termOffers($t, 1, 0, true))->keyBy('room_id');
             $rows[] = [
                 'id' => $t->id, 'from' => $t->date_from->toDateString(), 'to' => $t->date_to->toDateString(), 'nights' => $t->nights(), 'label' => $t->label, 'note' => $t->note,
+                'no_discount' => (bool) $t->no_discount,
                 'rooms' => $rooms->mapWithKeys(fn ($r) => [$r->id => $offers->has($r->id) ? [
                     'price' => $offers[$r->id]['total'], 'regular' => $offers[$r->id]['regular'], 'free' => $offers[$r->id]['available'],
                 ] : null])->all(),
@@ -226,7 +229,7 @@ class Accommodation extends Model
                 }
                 $unit = ((array) $tp->occupancy_prices)[$c['occ']] ?? null;
                 $total = $unit === null ? null : (float) $unit * ($this->term_price_type === 'per_person' ? max(1, $c['adults'] + $c['children']) : 1);
-                $cells[$c['key']] = $total === null ? null : ['price' => round($this->promoPrice($total), 2), 'regular' => round($total, 2), 'free' => $base['free']];
+                $cells[$c['key']] = $total === null ? null : ['price' => round($t->no_discount ? $total : $this->promoPrice($total), 2), 'regular' => round($total, 2), 'free' => $base['free']];
             }
             $rows[$i]['cells'] = $cells;
         }

@@ -18,6 +18,7 @@ class TourDeparture extends Model
             'status' => DepartureStatus::class,
             'is_last_minute' => 'boolean',
             'stop_sale' => 'boolean',
+            'no_discount' => 'boolean',
             'price_adult' => 'decimal:2',
             'price_child' => 'decimal:2',
             'last_minute_price' => 'decimal:2',
@@ -56,6 +57,9 @@ class TourDeparture extends Model
             return (float) $this->last_minute_price;
         }
         $p = $this->price_adult ?? $this->tour?->price_adult;
+        if ($p !== null && $this->no_discount) {   // this date without the global discount
+            return (float) $p;
+        }
 
         return $p === null ? null : $this->tour?->promoPrice((float) $p);
     }

@@ -190,6 +190,8 @@ class TourResource extends Resource
                                     ->default(DepartureStatus::Available->value)->selectablePlaceholder(false)->columnSpan(2),
                                 Forms\Components\Toggle::make('stop_sale')->label(__('Stop sale'))->inline(false)->onColor('danger')
                                     ->helperText(__('Full – no more bookings for this date')),
+                                Forms\Components\Toggle::make('no_discount')->label(__('Without the global discount'))->inline(false)
+                                    ->helperText(__('Early booking / first minute of the tour do not apply to this date.')),
                                 Forms\Components\Toggle::make('is_last_minute')->label('Last minute')->inline(false)->live(),
                                 Forms\Components\TextInput::make('last_minute_price')->label(__('Last minute price'))->numeric()
                                     ->visible(fn (Get $get) => $get('is_last_minute')),

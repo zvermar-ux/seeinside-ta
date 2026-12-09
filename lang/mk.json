@@ -2326,5 +2326,11 @@
     "Duplicates merged – the website gets them by itself.": "Дупликатите се споени – сајтот ги добива сам.",
     "No duplicates found.": "Нема дупликати.",
     "Old items left out: :list": "Старите ставки се отстранети: :list",
-    "Arrange the menu as: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Items that are not in the plan are left out. Nothing is saved until you click „Save to website“.": "Да се нареди менито: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Ставките што не се во планот се отстрануваат. Ништо не се зачувува додека не кликнете „Зачувај на сајтот“."
+    "Arrange the menu as: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Items that are not in the plan are left out. Nothing is saved until you click „Save to website“.": "Да се нареди менито: Аранжмани · Апартмани · Лето 2027 · Зима 26/27 · Хотели · Настани · Визи · Авиобилети · First Minute? Ставките што не се во планот се отстрануваат. Ништо не се зачувува додека не кликнете „Зачувај на сајтот“.",
+    "Without the global discount": "Без глобален попуст",
+    "With the global discount": "Со глобален попуст",
+    "Early booking / first & last minute of the apartment do not apply to this term – the regular price.": "Early booking / first и last minute на апартманот не важат за овој термин – редовна цена.",
+    "Without the global discount – the regular price": "Без глобален попуст – редовна цена",
+    "With the global discount (early booking …)": "Со глобален попуст (early booking …)",
+    "Early booking / first minute of the tour do not apply to this date.": "Early booking / first minute на турата не важат за овој датум."
 }

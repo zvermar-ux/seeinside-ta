@@ -58,7 +58,7 @@ class BookingPricing
                 $perPerson = $item->term_price_type === 'per_person';
                 $lines[] = self::line('base', trim(($room?->tr('name') ?? '').' · '.$b->stayTerm?->label().' ('.$nights.' '.__('nights').')'), $perPerson ? $pax : $qty, $unit);
                 // early booking / last minute of the apartment (the term price is the regular one)
-                $promo = (float) $item->promoPrice($unit);
+                $promo = $b->stayTerm?->no_discount ? $unit : (float) $item->promoPrice($unit);   // a term without the global discount
                 if ($promo < $unit) {
                     $label = $item->isLastMinuteActive() ? 'Last minute' : ($item->first_minute_label ?: 'Early Booking');
                     $lines[] = self::line('discount', $label, $perPerson ? $pax : $qty, -round($unit - $promo, 2));

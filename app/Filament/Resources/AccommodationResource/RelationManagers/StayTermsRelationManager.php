@@ -54,6 +54,8 @@ class StayTermsRelationManager extends RelationManager
             Forms\Components\DatePicker::make('date_from')->label(__('Check-in'))->native(false)->displayFormat('d.m.Y')->required()->live(),
             Forms\Components\DatePicker::make('date_to')->label(__('Check-out'))->native(false)->displayFormat('d.m.Y')->required()->after('date_from'),
             Forms\Components\Toggle::make('is_active')->label(__('Bookable'))->default(true)->inline(false),
+            Forms\Components\Toggle::make('no_discount')->label(__('Without the global discount'))->inline(false)
+                ->helperText(__('Early booking / first & last minute of the apartment do not apply to this term – the regular price.')),
             Forms\Components\TextInput::make('label')->label(__('Name (optional)'))->placeholder(__('e.g. 1st term')),
             Forms\Components\TextInput::make('note')->label(__('Note (flight no., bus…)'))->columnSpan(2),
         ]);
@@ -93,6 +95,15 @@ class StayTermsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('stop')->label(__('Stop sale'))->state(fn (StayTerm $r) => $r->prices->where('stop_sale', true)->count() ?: null)->badge()->color('danger')->placeholder(''),
                 Tables\Columns\TextColumn::make('bookings_count')->label(__('Bookings'))->badge()->color(fn ($state) => $state ? 'success' : 'gray'),
                 Tables\Columns\IconColumn::make('is_active')->label(__('Bookable'))->boolean(),
+                // the global discount (early booking …) on this term: on / off with one click
+                Tables\Columns\ToggleColumn::make('discount')->label(__('Discount'))->alignCenter()
+                    ->getStateUsing(fn (StayTerm $r) => ! $r->no_discount)
+                    ->updateStateUsing(function (StayTerm $r, $state) {
+                        $r->update(['no_discount' => ! $state]);
+
+                        return $state;
+                    })
+                    ->tooltip(fn (StayTerm $r) => $r->no_discount ? __('Without the global discount – the regular price') : __('With the global discount (early booking …)')),
                 Tables\Columns\TextColumn::make('note')->label(__('Note'))->limit(30)->placeholder('')->toggleable(),
             ])
             ->headerActions([
@@ -157,6 +168,10 @@ class StayTermsRelationManager extends RelationManager
             ->bulkActions([
                 Tables\Actions\BulkAction::make('on')->label(__('Bookable'))->icon('heroicon-o-check')->action(fn (Collection $r) => $r->each->update(['is_active' => true])),
                 Tables\Actions\BulkAction::make('off')->label(__('Not bookable'))->icon('heroicon-o-x-mark')->action(fn (Collection $r) => $r->each->update(['is_active' => false])),
+                Tables\Actions\BulkAction::make('disc_on')->label(__('With the global discount'))->icon('heroicon-o-receipt-percent')
+                    ->action(fn (Collection $r) => $r->each->update(['no_discount' => false]))->deselectRecordsAfterCompletion(),
+                Tables\Actions\BulkAction::make('disc_off')->label(__('Without the global discount'))->icon('heroicon-o-no-symbol')
+                    ->action(fn (Collection $r) => $r->each->update(['no_discount' => true]))->deselectRecordsAfterCompletion(),
                 Tables\Actions\DeleteBulkAction::make(),
             ])
             ->emptyStateHeading(__('No terms yet'))

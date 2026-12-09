@@ -67,12 +67,13 @@ class Tour extends Model
             foreach ($this->departures()->whereDate('start_date', '>=', today())->whereNotIn('status', ['sold_out', 'cancelled'])->get() as $d) {
                 $p = $d->is_last_minute && $d->last_minute_price !== null ? $d->last_minute_price : ($d->price_adult ?? $this->price_adult);
                 if ($p !== null) {
-                    $prices[] = (float) $p;
+                    // a date without the global discount counts with its own price
+                    $prices[] = $d->no_discount || ($d->is_last_minute && $d->last_minute_price !== null) ? (float) $p : (float) $this->promoPrice((float) $p);
                 }
             }
         }
         if (! $prices && $this->price_adult !== null) {
-            $prices[] = (float) $this->price_adult;
+            $prices[] = (float) $this->promoPrice((float) $this->price_adult);
         }
 
         // regular (not discounted) lowest price – shown struck through next to the promo price
@@ -88,7 +89,7 @@ class Tour extends Model
         }
         $this->price_regular = $regular ? min($regular) : null;
 
-        return $prices ? $this->promoPrice(min($prices)) : null;
+        return $prices ? min($prices) : null;
     }
 
     public function agency(): BelongsTo
