@@ -209,6 +209,19 @@ class SupplierConnectionResource extends Resource
                             Notification::make()->title(__('Import failed'))->body($e->getMessage())->danger()->persistent()->send();
                         }
                     }),
+                Tables\Actions\Action::make('mcsList')->label(__('Refresh the list only'))->icon('heroicon-o-arrow-down-tray')->color('gray')
+                    ->visible(fn (SupplierConnection $r) => $r->provider === SupplierProvider::Mcs)
+                    ->requiresConfirmation()->modalDescription(__('Reads the hotels and packages of the old system (e.g. a new package for 2027). Nothing is linked or changed in the apartments, rooms and tours – you link by hand where you want.'))
+                    ->action(function (SupplierConnection $r) {
+                        try {
+                            @set_time_limit(600);
+                            $n = \App\Services\Mcs\McsService::importCatalog($r, false);
+                            Notification::make()->title(__('Offer of the old system read'))->success()->persistent()
+                                ->body(__(':h hotels, :p packages. Nothing was linked.', ['h' => $n['hotels'], 'p' => $n['packages']]))->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title(__('Import failed'))->body($e->getMessage())->danger()->persistent()->send();
+                        }
+                    }),
                 Tables\Actions\Action::make('mcsProbe')->label(__('Trial search'))->icon('heroicon-o-magnifying-glass')->color('gray')
                     ->visible(fn (SupplierConnection $r) => $r->provider === SupplierProvider::Mcs)
                     ->modalSubmitActionLabel(__('Search'))

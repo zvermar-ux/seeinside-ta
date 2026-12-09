@@ -60,7 +60,7 @@ class McsService
     /* ---------------- catalog and linking ---------------- */
 
     /** @return array{hotels:int, packages:int, linked_accommodations:int, linked_tours:int} */
-    public static function importCatalog(SupplierConnection $c): array
+    public static function importCatalog(SupplierConnection $c, bool $link = true): array
     {
         $api = self::client($c);
         $seen = [];
@@ -96,7 +96,8 @@ class McsService
         }
         $c->forceFill(['last_sync_at' => now()])->saveQuietly();
 
-        return $counts + self::autoLink($c);
+        // $link false: only the list of the old system is read – nothing here is linked or changed
+        return $counts + ($link ? self::autoLink($c) : ['linked_accommodations' => 0, 'linked_tours' => 0, 'linked_rooms' => 0]);
     }
 
     /** Lower case, Latin letters and digits only (Скопје / Skopje → skopje) */

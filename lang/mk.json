@@ -2334,5 +2334,8 @@
     "With the global discount (early booking …)": "Со глобален попуст (early booking …)",
     "Early booking / first minute of the tour do not apply to this date.": "Early booking / first minute на турата не важат за овој датум.",
     "In the old Aries app the package #:code (:name) is NOT ACTIVE – it shows in the search, but takes no bookings. Switch the package on there (status / online sale), or, if the 2027 season is a new package, link the apartment to it (apartment → Old system).": "Во старата Aries апликација пакетот #:code (:name) НЕ Е АКТИВЕН – се појавува во пребарувањето, но не прима резервации. Активирај го пакетот таму (статус / онлајн продажба), или ако сезоната 2027 е нов пакет, поврзи го апартманот со него (апартман → Стар систем).",
-    "Packages of a similar name: :list": "Пакети со слично име: :list"
+    "Packages of a similar name: :list": "Пакети со слично име: :list",
+    "Refresh the list only": "Само освежи листа",
+    "Reads the hotels and packages of the old system (e.g. a new package for 2027). Nothing is linked or changed in the apartments, rooms and tours – you link by hand where you want.": "Ги чита хотелите и пакетите од старата апликација (на пр. нов пакет за 2027). Ништо не се поврзува и не се менува во апартманите, собите и турите – поврзуваш рачно каде сакаш.",
+    ":h hotels, :p packages. Nothing was linked.": ":h хотели, :p пакети. Ништо не е поврзано."
 }
