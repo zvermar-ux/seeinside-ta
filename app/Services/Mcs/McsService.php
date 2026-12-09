@@ -415,6 +415,11 @@ class McsService
                     break;
                 }
             }
+            if (! self::booked($ref) && ($why = self::inactivePackage($c, implode(' ', $tried), $b))) {
+                $b->forceFill(['legacy_status' => 'not_available', 'legacy_sent_at' => now(), 'legacy_error' => $why.' '.__('Tried:').' '.implode(' | ', $tried)])->saveQuietly();
+
+                return ['ok' => false, 'message' => $why];
+            }
             if (! self::booked($ref)) {
                 $empty = str_contains($ref, __('empty answer'));
                 $b->forceFill(['legacy_status' => $empty ? 'failed' : 'not_available', 'legacy_sent_at' => now(),
@@ -463,6 +468,30 @@ class McsService
     }
 
     /** A booking number came back (not empty, not NotAvailable, not an error text) */
+    /**
+     * "id 18 is not an active package": the old system shows the package in the search, but does not take bookings
+     * for it (switched off there, or the new season is another package). A clear message, with the packages of a similar name.
+     */
+    protected static function inactivePackage(SupplierConnection $c, string $answer, Booking $b): ?string
+    {
+        if (! preg_match('/id\s*(\d+)\s*is not an active package/i', $answer, $m)) {
+            return null;
+        }
+        $code = $m[1];
+        $all = SupplierProduct::withoutGlobalScopes()->where('supplier_connection_id', $c->id)->where('kind', 'package')->get();
+        $p = $all->firstWhere('code', $code);
+        $name = (string) ($p?->name ?: $b->bookable?->tr('name') ?: $b->bookable?->tr('title'));
+        $key = self::sound($name);
+        $like = $all->reject(fn ($x) => (string) $x->code === $code)->filter(function ($x) use ($key) {
+            similar_text($key, self::sound($x->name), $pct);
+
+            return strlen($key) >= 4 && $pct >= 75;
+        })->take(5)->map(fn ($x) => $x->label())->implode('; ');
+
+        return __('In the old Aries app the package #:code (:name) is NOT ACTIVE – it shows in the search, but takes no bookings. Switch the package on there (status / online sale), or, if the 2027 season is a new package, link the apartment to it (apartment → Old system).', ['code' => $code, 'name' => $name ?: '?'])
+            .($like ? ' '.__('Packages of a similar name: :list', ['list' => $like]) : '');
+    }
+
     protected static function booked(string $ref): bool
     {
         return $ref !== '' && strcasecmp($ref, 'NotAvailable') !== 0 && ! str_starts_with($ref, 'HTTP ') && ! str_starts_with($ref, '{');
