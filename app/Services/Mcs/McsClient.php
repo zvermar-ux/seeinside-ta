@@ -239,7 +239,9 @@ class McsClient
             self::$last['tried'] = ['BookRequest' => $first, 'Book' => ['status' => self::$last['status'] ?? null, 'body' => self::$last['body'] ?? null]];
         }
         if (is_array($r)) {
-            foreach (['reference', 'Reference', 'referent', 'booking', 'BookingReference', 'id', 'result', 'status'] as $k) {
+            // the answer is {"status":true,"bookingref":"37378"} – the number of the contract in the old system
+            // (before, "status" was taken: the contract number was stored as "1")
+            foreach (['bookingref', 'BookingRef', 'bookingRef', 'reference', 'Reference', 'referent', 'booking', 'BookingReference', 'id', 'result'] as $k) {
                 if (! empty($r[$k]) && is_scalar($r[$k])) {
                     return (string) $r[$k];
                 }
